@@ -1,0 +1,28 @@
+[Unit]
+Description=Bountix seedbox dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=bountix
+StateDirectoryMode=0700
+LoadCredential=config.json:/etc/bountix/config.json
+Environment=BOUNTIX_CONFIG=%d/config.json
+ExecStart=/usr/bin/python3 -I -B /opt/bountix/bountix.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
