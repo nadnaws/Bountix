@@ -147,3 +147,44 @@ class PanelTests(unittest.TestCase):
             with patch("builtins.input",side_effect=values),patch.object(provision,"detect_ipv4",return_value="1.1.1.1"), \
                     patch.object(provision,"check_ports"),patch.object(Path,"exists",return_value=False):
                 self.assertEqual(provision.choose_origin(),expected)
+
+
+class UploadChecks(unittest.TestCase):
+    def setUp(self):
+        self.cap=8192
+        self.writes=[]
+
+    def client(self,path,fields=None):
+        if fields is not None:
+            self.writes.append((path,fields))
+            self.cap=fields['limit']
+            return
+        return {'app/preferences':dict(listen_port=53535,up_limit=self.cap,alt_up_limit=2048,
+                                         web_ui_password='private',proxy_password='private'),
+                'transfer/info':dict(connection_status='firewalled'),
+                'transfer/speedLimitsMode':0,'transfer/uploadLimit':self.cap,
+                'torrents/info?hashes='+KEY:[dict(LIVE,state='queuedUP',up_limit=self.cap,
+                                                  num_leechs=0,tracker='private')]}[path]
+
+    def test_only_approved_fields(self):
+        with patch.object(b.qb,'call',side_effect=self.client):
+            report=b.upload_check(ITEM)
+            self.assertNotIn('private',str(report))
+            self.assertEqual(report['peers'],0)
+            self.assertEqual(report['connection'],'firewalled')
+            self.assertEqual(report['active'],8192)
+
+    def test_stale_limits_and_replaced_torrent(self):
+        with patch.object(b.qb,'call',side_effect=self.client):
+            for req in [dict(scope='global',alternative=True,expected=8192),
+                        dict(scope='global',alternative=False,expected=8191),
+                        dict(ITEM,scope='torrent',added=11,expected=8192)]:
+                with self.assertRaises(b.BadInput):
+                    b.clear_upload(req)
+            self.assertFalse(self.writes)
+
+    def test_clear_only_active_upload(self):
+        with patch.object(b.qb,'call',side_effect=self.client):
+            out=b.clear_upload(dict(scope='global',alternative=False,expected=8192))
+            self.assertEqual(out['active'],0)
+            self.assertEqual(self.writes,[('transfer/setUploadLimit',dict(limit=0))])

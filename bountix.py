@@ -320,6 +320,66 @@ def bulk(p):
         raise BadInput("Unknown bulk action.")
 
 
+def upload_check(item=None):
+    """Only return rate controls and counts. Never forward preferences, peer IPs or tracker URLs."""
+    with qb.guard:
+        prefs = qb.call("app/preferences")
+        info = qb.call("transfer/info")
+        mode = qb.call("transfer/speedLimitsMode")
+        current = qb.call("transfer/uploadLimit")
+        if mode not in (0,1) or type(current)!=int:
+            raise BadInput("qBittorrent did not report the active upload profile.")
+        report = dict(active=max(0,current),alternative=bool(mode),
+                      connection=info.get("connection_status","unknown"),
+                      speed=info.get("up_info_speed"),port=prefs.get("listen_port"),
+                      scheduled=prefs.get("scheduler_enabled"),queue=prefs.get("queueing_enabled"),
+                      slots=prefs.get("max_uploads"),torrentSlots=prefs.get("max_uploads_per_torrent"),
+                      maxSeeding=prefs.get("max_active_uploads"),maxActive=prefs.get("max_active_torrents"),
+                      normal=prefs.get("up_limit"),alternate=prefs.get("alt_up_limit"))
+        if item is not None:
+            key,added = item["hash"],item["added"]
+            if not ID.fullmatch(key) or type(added)!=int or added<=0:
+                raise BadInput("Invalid transfer.")
+            rows=qb.call("torrents/info?hashes="+key)
+            if len(rows)!=1 or rows[0]["hash"]!=key or rows[0]["added_on"]!=added:
+                raise BadInput("Transfer changed. Select it again.")
+            row=rows[0]
+            report.update(torrent=max(0,row["up_limit"]),peers=row.get("num_leechs"),
+                          swarm=row.get("num_incomplete"),seeds=row.get("num_seeds"),
+                          state=row["state"],torrentSpeed=row.get("upspeed"))
+        return report
+
+
+def clear_upload(p):
+    # Only lift the cap currently displayed. A profile switch or re-add invalidates the request.
+    if p.get("scope") not in ("global","torrent") or type(p.get("expected"))!=int or p["expected"]<=0:
+        raise BadInput("Check upload limits again.")
+    torrent = p["scope"]=="torrent"
+    item = p if torrent else None
+    field = "torrent" if torrent else "active"
+    with qb.guard:
+        before = upload_check(item)
+        if before[field]!=p["expected"] or (not torrent and before["alternative"] is not p.get("alternative")):
+            raise BadInput("Upload settings changed. Check again.")
+        if torrent:
+            qb.call("torrents/setUploadLimit",dict(hashes=p["hash"],limit=0))
+        else:
+            qb.call("transfer/setUploadLimit",dict(limit=0))
+        after = upload_check(item)
+        if after[field] or before["alternative"]!=after["alternative"]:
+            raise BadInput("Could not verify the new limit. Recheck the active profile.")
+        return after
+
+
+def upload_summary():
+    report = upload_check()
+    rows = qb.call("torrents/info")
+    report.update(transfers=len(rows),capped=sum(t["up_limit"]>0 for t in rows),
+                  queuedSeeds=sum(t["state"]=="queuedUP" for t in rows),
+                  connectedLeechers=sum(max(0,t.get("num_leechs",0)) for t in rows))
+    return report
+
+
 def speed(p):
     values = (p["downLimit"],p["upLimit"])
     if any(type(v)!=int or not 0<=v<=2097151 for v in values):
@@ -471,6 +531,10 @@ class Handler(BaseHTTPRequestHandler):
         if download:
             args = parse_qs(urlsplit(self.path).query,max_num_fields=2)
             return storage.stream(self,os.environ.get("BOUNTIX_DOWNLOADS"),args["path"][0],args["stamp"][0])
+        if post and op=="uploadCheck":
+            return self.send(200,upload_check(p or None))
+        if post and op=="clearUpload":
+            return self.send(200,clear_upload(p))
         if not post and op=="storage":
             return self.send(200,storage.scan(os.environ.get("BOUNTIX_DOWNLOADS"),qb))
         if not post and op=="history":
@@ -503,6 +567,9 @@ SCRIPT_HASH = base64.b64encode(hashlib.sha256(HTML.split(b"<script>")[1].split(b
 
 if __name__ == "__main__":
     cfg.update(json.loads(CONFIG.read_text()))
+    if sys.argv[1:]==["--upload-check"]:
+        print(json.dumps(upload_summary(),indent=2))
+        sys.exit(0)
     print("Bountix listening on loopback, port 8787", flush=True)
     server = ThreadingHTTPServer(("127.0.0.1", 8787), Handler)
     rss = TorrentLeech(Path(os.environ.get("STATE_DIRECTORY","/var/lib/bountix")) / "rss.sqlite3",
