@@ -26,6 +26,112 @@ class PanelTests(unittest.TestCase):
         self.folder = self.root/"Downloads"
         self.folder.mkdir()
 
+    def partial_client(self):
+        import threading
+        self.qb.guard = threading.RLock()
+        self.row = dict(LIVE,state="stalledDL",size=200,progress=.5,amount_left=100)
+        self.priorities = {0:1,1:6,3:7,4:0}
+        self.pieces = [2,0]
+        self.prefs = {}
+        def api(path,body=None):
+            if path in ("torrents/info","torrents/info?hashes="+KEY):
+                return [self.row]
+            if path=="torrents/files?hash="+KEY:
+                return [dict(index=i,priority=v) for i,v in self.priorities.items()]
+            if path=="torrents/pieceStates?hash="+KEY:
+                return self.pieces
+            if path=="app/preferences":
+                return self.prefs
+            if path=="torrents/filePrio":
+                self.assertEqual(body["hash"],KEY)
+                for i in body["id"].split("|"):
+                    self.priorities[int(i)] = int(body["priority"])
+                if not any(self.priorities.values()):
+                    self.row.update(state="stalledUP",progress=0,size=0,amount_left=0)
+                return
+            raise AssertionError(path)
+        self.qb.call.side_effect = api
+        return api
+
+    def test_upload_only_round_trip_and_restart(self):
+        self.partial_client()
+        original = self.priorities.copy()
+        with patch.object(b,"rss",self.rule):
+            b.change("uploadOnly",dict(ITEM,enabled=True))
+        self.assertFalse(any(self.priorities.values()))
+        restarted = TorrentLeech(self.rule.path,self.qb,self.auto,"test")
+        with patch.object(self.qb,"call",return_value=[]):
+            restarted.cleanup()
+        rows = b.join({KEY:self.row},[],[])
+        restarted.inspect({KEY:self.row},rows)
+        self.assertTrue(rows[0]["uploadOnly"])
+        self.assertEqual((rows[0]["state"],rows[0]["progress"],rows[0]["size"]),("Seeding",.5,200))
+        restarted.upload_only(dict(ITEM,enabled=False))
+        self.assertEqual(self.priorities,original)
+        restarted.upload_only(dict(ITEM,enabled=False))
+        self.qb.action.assert_not_called()
+
+    def test_partial_selection_expires_only_after_sustained_absence(self):
+        self.partial_client()
+        self.rule.upload_only(dict(ITEM,enabled=True))
+        with patch.object(self.qb,"call",return_value=[]), patch("torrentleech.time.monotonic",side_effect=[10,609,610]):
+            self.rule.cleanup()
+            self.rule.cleanup()
+            with self.rule.db() as db:
+                self.assertTrue(db.execute("SELECT * FROM partial").fetchall())
+            self.rule.cleanup()
+            with self.rule.db() as db:
+                self.assertFalse(db.execute("SELECT * FROM partial").fetchall())
+
+    def test_upload_only_rejects_stale_unverified_or_finished(self):
+        self.partial_client()
+        for change in (dict(added=13),dict(enabled=1),dict(hash="all")):
+            with self.assertRaises(Invalid):
+                self.rule.upload_only({**ITEM,"enabled":True,**change})
+        for state,pieces in (("pausedDL",[2,0]),("uploading",[2,2]),("downloading",[1,0])):
+            self.pieces = pieces
+            self.row["state"] = state
+            with self.assertRaises(Invalid):
+                self.rule.upload_only(dict(ITEM,enabled=True))
+        self.pieces = [2,0]
+        self.prefs["autorun_enabled"] = True
+        with self.assertRaises(Invalid):
+            self.rule.upload_only(dict(ITEM,enabled=True))
+        self.assertEqual(self.priorities,{0:1,1:6,3:7,4:0})
+
+    def test_upload_only_failed_restore_retains_selection(self):
+        api = self.partial_client()
+        self.rule.upload_only(dict(ITEM,enabled=True))
+        def fail(path,body=None):
+            if body and body.get("priority")==6:
+                raise TimeoutError
+            return api(path,body)
+        self.qb.call.side_effect = fail
+        with self.assertRaisesRegex(Invalid,"Retry"):
+            self.rule.upload_only(dict(ITEM,enabled=False))
+        self.qb.call.side_effect = api
+        self.rule.upload_only(dict(ITEM,enabled=False))
+        self.assertEqual(self.priorities,{0:1,1:6,3:7,4:0})
+
+    def test_partial_upload_excludes_cleanup_and_replacement(self):
+        self.partial_client()
+        self.rule.setup(SET)
+        tag = self.rule.current()["prefix"]+"1"
+        self.row.update(tags=tag,added_on=self.rule.current()["since"])
+        self.rule.cleanup()
+        item = dict(ITEM,added=self.row["added_on"])
+        self.rule.upload_only(dict(item,enabled=True))
+        self.row.update(SEED)
+        self.rule.cleanup()
+        self.qb.action.assert_not_called()
+        self.row["added_on"] += 1
+        with self.assertRaises(Invalid):
+            self.rule.upload_only(dict(item,enabled=False))
+        self.rule.cleanup()
+        with self.rule.db() as db:
+            self.assertFalse(db.execute("SELECT * FROM partial").fetchall())
+        self.assertFalse(any(self.priorities.values()))
+
     def test_guard_remembers_only_its_own_pause(self):
         self.rule.setup(SET)
         self.qb.call.return_value = {"server_state":{"free_space_on_disk":1}}

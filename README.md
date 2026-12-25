@@ -22,6 +22,10 @@ Bountix lets you manage downloads, track how much you seed, and free up disk spa
 - **Storage** — Browse files, clear leftover downloads, and pause new TorrentLeech downloads when space runs low.
 - **History** — Review uploads, downloads, and share ratios over 7, 30, or 90 days.
 
+**Upload only** — Open an unfinished transfer with at least one verified piece. Choose **Upload only** to stop downloading that torrent and share the pieces you have. **Restore download** reapplies your original file priorities. Other transfers and autobrr keep running.
+
+While active, qBittorrent shows all files as *Do not download*. Bountix keeps the progress snapshot and holds automatic cleanup for that transfer. Restore it before uninstalling Bountix or editing its file selection in qBittorrent. A private tracker may still count this as an incomplete download.
+
 **Try it first** — Open [Bountix-Demo.html](./Bountix-Demo.html), choose **Download raw file**, then open the saved file in your browser. The demo uses sample data.
 
 ## Install

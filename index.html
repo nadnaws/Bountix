@@ -105,7 +105,7 @@ dialog .deleteChoice input{width:18px;height:18px;margin:0;padding:0;cursor:poin
 .removalActions button{min-height:42px}.removalActions .danger{flex:1 0 auto}.danger.destructive{background:var(--danger);color:white}.danger.destructive:hover{background:#96211b}
 @media(max-width:370px){.removalActions button{font-size:13px;padding-inline:8px}}
 dialog p,dialog span{overflow-wrap:anywhere}.content>.between,form>.between{font-size:13px}.between span:last-child{text-align:right;max-width:67%}.between .muted{flex:none}
-.content .stateLabel{font-size:14px}.content .track{height:8px;max-width:none}.content .edit{background:#f4f5f1;padding:16px;white-space:normal}
+dialog .wrap{overflow-wrap:anywhere}.content .stateLabel{font-size:14px}.content .track{height:8px;max-width:none}.content .edit{background:#f4f5f1;padding:16px;white-space:normal}
 .links{flex-wrap:wrap}.links>*{flex:1}.links a{border:1px solid var(--line);font-size:13px}.links:empty{display:none}
 .picks,.thresholds{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}.picks button{border:1px solid #d7dad3;font:13px var(--mono)}.picks button.chosen{background:#20211f;color:white;border-color:#20211f}.thresholds{grid-template-columns:1fr 1fr;align-items:end;gap:12px}
 input[type=file]{padding:12px;background:#fafbf8;border:1px dashed #bcbfb7}input::file-selector-button{border:none;background:#262723;color:white;padding:9px 11px;border-radius:5px;margin-right:10px;cursor:pointer}
@@ -510,11 +510,26 @@ function fileArt(t){
   : '<path transform="translate(6 6)" d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
  return '<svg class="file" role="img" aria-label="'+kind+'" viewBox="0 0 36 36" style="color:'+ink+'"><title>'+kind+'</title><rect width="36" height="36" rx="9" fill="'+bg+'"/>'+mark+'</svg>';
 }
+function partialControl(t){
+ if(!t.savedSelection&&!(t.state==='Downloading'&&t.progress>0&&t.progress<1))return '';
+ const restore=t.savedSelection;
+ return `<button class="edit between" data-act="${restore?'restoreDownload':'uploadOnly'}" data-id="${esc(t.hash)}"><span>${restore?'Restore download':'Upload only'}</span>${icon(restore?'arrowDown':'arrowUp')}</button>`+
+ (restore?`<p class="help">${t.uploadOnly?'Sharing verified pieces':'Saved file selection'} · ${Math.floor(t.progress*100)}% when held. Automatic cleanup waits until you restore the download.</p>`:'')
+}
+function partialDialog(t,restore){
+ if(!t||!!t.savedSelection!==restore)return msg('Transfer changed. Reopen its details.');
+ const held=t.state==='Paused';
+ modal(restore?'Restore download?':'Upload only?',`<p class="wrap">${esc(t.name)}</p>
+ <p class="help">${restore?'Reapply the file selection and priorities saved for this torrent. '+(held?'The torrent will stay paused.':'Downloading can continue.'):
+ 'Stop requesting new pieces and keep sharing verified pieces. This temporarily marks every file as Do not download in qBittorrent. Bountix saves your selection and suspends automatic cleanup for this torrent.'}</p>
+ <button class="primary">${icon(restore?'arrowDown':'arrowUp')}${restore?'Restore download':'Switch to upload only'}</button>`,
+ async()=>mutate('uploadOnly',{hash:t.hash,added:t.added,enabled:!restore},restore?'File selection restored':'Upload only enabled'))
+}
 function state(t){
  const [cls,sym]=({Downloading:['down','arrowDown'],Seeding:['up','arrowUp'],Paused:['muted','pause'],Error:['bad','error']})[t.state]||['muted','activity'];
  const pc=Math.max(0,Math.min(100,Math.floor(t.progress*100))),loading=t.state==='Downloading';
  const speed=t.down?'↓ '+bytes(t.down,true):t.up?'↑ '+bytes(t.up,true):'';
- return `<div class="state"><div class="stateLabel ${cls}" title="${esc(t.state)}">${icon(sym)}${loading?'<span class="pc" aria-label="Downloading '+pc+' percent">'+pc+'%</span>':esc(t.state)}</div>${loading||t.state==='Paused'&&pc<100?'<div class="track '+(loading?'':'paused')+'"><i style="width:'+pc+'%"></i></div>':''}<span class="inlineSpeed">${bytes(t.size)}${speed?' · '+speed:''}</span></div>`
+ return `<div class="state"><div class="stateLabel ${cls}" title="${t.uploadOnly?'Upload only · '+pc+'%':esc(t.state)}">${icon(sym)}${t.uploadOnly?'Upload only':loading?'<span class="pc" aria-label="Downloading '+pc+' percent">'+pc+'%</span>':esc(t.state)}</div>${loading||t.uploadOnly||t.state==='Paused'&&pc<100?'<div class="track '+(loading?'':'paused')+'"><i style="width:'+pc+'%"></i></div>':''}<span class="inlineSpeed">${bytes(t.size)}${speed?' · '+speed:''}</span></div>`
 }
 function transferRow(t){
  const paused=t.state==='Paused',label=paused?'Resume':'Pause',id=esc(t.hash),name=esc(t.name);
@@ -598,11 +613,18 @@ function modal(title,body,submit){
 
 function simulate(op,p){
  let t=data.torrents.find(t=>t.hash===p.hash),f=data.filters.find(f=>f.id===p.id);
+ if(op==='uploadOnly'){
+ if(!t||t.added!==p.added)throw Error('Transfer changed. Reopen its details.');
+ if(p.enabled){t.savedDown=t.down;t.down=0;t.state='Seeding'}
+ else if(t.state==='Paused'){t.prev=[t.savedDown,t.prev?.[1]||0]}
+ else {t.down=t.savedDown;t.state='Downloading'}
+ t.savedSelection=p.enabled;t.uploadOnly=p.enabled;
+ }
  if(op==='speed')Object.assign(t||data,{upLimit:p.upLimit,downLimit:p.downLimit});
  if(op==='guard'){data.rss.reserve=p.reserve;data.rss.held=!!(data.rss.enabled&&p.reserve*2**30>data.free)}
  if(op==='bulk')for(const item of p.items){if(p.action==='target')Object.assign(data.torrents.find(x=>x.hash===item.hash).cleanup,{enabled:true,target:p.target,hours:p.hours});else simulate(p.action,{...item,deleteFiles:p.deleteFiles})}
  if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
- if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
+ if(op==='resume'){t.state=t.savedSelection||t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
  if(op==='remove'){if(previewFiles){if(p.deleteFiles)previewFiles=previewFiles.filter(f=>f.path!=='Transfers/'+t.name);else for(const f of previewFiles)if(f.path==='Transfers/'+t.name)f.state='Leftovers'}if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
  if(op==='torrentleech'){data.rss={...data.rss,...p,configured:true,live:p.enabled,held:false,note:p.enabled?(p.scope==='all'?'All matching new releases go to qBittorrent. Regular downloads can count against your ratio.':'autobrr sends new freeleech releases directly to qBittorrent.'):'Downloads paused. Existing seeding targets still apply.'}}
  if(op==='cleanup')t.cleanup={...t.cleanup,...p};
@@ -618,6 +640,7 @@ async function mutate(op,p,notice){
  try{
  if(demo)simulate(op,p);else await request(op,p);
  if(op==='bulk')setSelection(false);
+ if(op==='uploadOnly'&&['Downloading','Seeding'].includes(tab))tab='All';
  dialog.close();msg((demo?'Demo · ':'')+notice);
  if(demo){record();render()}else await refresh(true)
  }catch(e){msg(e.message)}finally{busy=false}
@@ -940,7 +963,8 @@ function act(action,id){
  case 'rss':editRule();break;
  case 'cleanup':if(t?.cleanup)editLimit(t);break;
  case 'managed':setSelection(false);tracker='';view='Transfers';tab='All';query='TorrentLeech · Managed';renderPage();window.scrollTo(0,0);break;
- case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button><button class="edit between" data-act="uploadCheck" data-id="${esc(id)}">Upload check<span>${icon('arrowUp')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
+ case 'uploadOnly':case 'restoreDownload':partialDialog(t,action==='restoreDownload');break;
+ case 'torrent':if(t)modal(t.name,state(t)+partialControl(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button><button class="edit between" data-act="uploadCheck" data-id="${esc(id)}">Upload check<span>${icon('arrowUp')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':t.savedSelection?'Pause all activity':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&!t.savedSelection&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
  case 'ask':if(t)askRemove(t);break;
  case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;
  case 'toggle':if(f)mutate('toggle',{id:f.id,enabled:!f.enabled},f.enabled?'Filter disabled':'Filter enabled');break;

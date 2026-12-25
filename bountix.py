@@ -395,6 +395,8 @@ def speed(p):
 
 
 def change(op, p):
+    if op=="uploadOnly":
+        return rss.upload_only(p)
     if op=="speed":
         return speed(p)
     if op=="bulk":
