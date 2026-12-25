@@ -1,0 +1,165 @@
+"""Run only on a disposable, network-isolated Ubuntu GitHub runner."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import ssl
+import subprocess
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.error import HTTPError
+
+import bountix as b
+import provision
+import torrentleech as tl
+
+
+def wait_for(fn, label, timeout=24):
+    for _ in range(timeout*4):
+        try:
+            value=fn()
+            if value:
+                print("PASS",label,flush=True)
+                return value
+        except OSError:
+            pass
+        time.sleep(.25)
+    raise RuntimeError(label)
+
+
+def serve_irc(ctx, listener, announce):
+    sock,_=listener.accept()
+    with ctx.wrap_socket(sock,server_side=True) as conn:
+        def send(s):
+            conn.sendall((s+"\r\n").encode())
+        nick=""
+        for raw in conn.makefile("rb"):
+            words=raw.decode().strip().split()
+            if not words:
+                continue
+            if words[0]=="CAP" and words[1]=="LS":
+                send(":fixture CAP * LS :")
+            elif words[0]=="NICK":
+                nick=words[1].lstrip(":")
+            elif words[0]=="PING":
+                send("PONG "+words[-1])
+            elif words[0]=="USER":
+                send(f":fixture 001 {nick} :Welcome")
+                send(f":fixture 376 {nick} :End of MOTD")
+            elif words[0]=="JOIN":
+                ch=tl.CHANNEL
+                send(f":{nick}!test@localhost JOIN :{ch}")
+                send(f":fixture 353 {nick} = {ch} :{nick} _AnnounceBot_")
+                send(f":fixture 366 {nick} {ch} :End")
+                if not announce.wait(40):
+                    return
+                for number,flag in [(81,""),(82,"freeleech")]:
+                    send(f":_AnnounceBot_!bot@localhost PRIVMSG {ch} :New Torrent Announcement: <PC :: Iso>  Name:'Linux.Fixture.{number}' uploaded by 'Anonymous' {flag} -  https://www.torrentleech.org/torrent/{number}")
+                    time.sleep(.6)
+
+
+class Fixture(BaseHTTPRequestHandler):
+    requests=[]
+    def log_message(self,*args):
+        pass
+
+    def do_GET(self):
+        number=self.path.split("/")[3]
+        self.requests.append(number)
+        name=("Linux.Fixture."+number).encode()
+        data=b"d4:infod6:lengthi1e4:name"+str(len(name)).encode()+b":"+name+b"12:piece lengthi16384e6:pieces20:"+hashlib.sha1(b"x").digest()+b"7:privatei1eee"
+        self.send_response(200)
+        self.send_header("Content-Type","application/x-bittorrent")
+        self.send_header("Content-Length",str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+def run(root):
+    assert os.environ.get("GITHUB_ACTIONS")=="true" and os.listdir("/sys/class/net")==["lo"]
+    assert all(socket.gethostbyname(h)=="127.0.0.1" for h in (tl.SERVER,"www.torrentleech.org"))
+    cert=root/"fixture.crt"
+    pem=root/"fixture.key"
+    subprocess.run(["openssl","req","-new","-x509","-newkey","rsa:2048","-nodes","-days","1",
+                    "-keyout",pem,"-out",cert,"-subj","/CN=localhost","-addext",
+                    "subjectAltName=DNS:irc.torrentleech.org,DNS:www.torrentleech.org"],check=True,stderr=subprocess.DEVNULL)
+    ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(cert,pem)
+    announce=threading.Event()
+    listener=socket.create_server(("127.0.0.1",7021))
+    threading.Thread(target=serve_irc,args=(ctx,listener,announce),daemon=True).start()
+    server=HTTPServer(("127.0.0.1",443),Fixture)
+    server.socket=ctx.wrap_socket(server.socket,server_side=True)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    env=dict(os.environ,HOME=str(root),SSL_CERT_FILE=str(cert))
+    pw=secrets.token_hex(19)
+    qb=root/".config/qBittorrent/qBittorrent.conf"
+    qb.parent.mkdir(parents=True)
+    qb.write_text(provision.qb_config(pw))
+    provision.STATE=root/"setup.json"
+    b.CONFIG=root/"config.json"
+    b.cfg.update(auto="http://127.0.0.1:7474",qb="http://127.0.0.1:8080",user="admin",password=pw)
+    clients=[]
+    try:
+        for args in [["qbittorrent-nox","--webui-port=8080"],["/opt/bountix/autobrr","--config="+str(root/"autobrr")]]:
+            proc=subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
+            clients.append(proc)
+            proc.stdin.write(b"y\n")
+            proc.stdin.flush()
+        for port in (8080,7474):
+            wait_for(lambda:socket.create_connection(("127.0.0.1",port),.5),"Local service "+str(port))
+        print("qBittorrent",b.qb.call("app/version"))
+        state=dict(auto_password=secrets.token_hex(20),password=pw)
+        provision.connect(state,provision.session_api(b.cfg["auto"]))
+        print("PASS scoped API key and registered client")
+        client=b.clients(b.autobrr("downloaders"))[0]["id"]
+        def api(path,payload=None,method="GET"):
+            try:
+                return b.autobrr(path,payload,method)
+            except HTTPError as exc:
+                print(method,path,exc.code)
+                raise
+        rule=tl.TorrentLeech(root/"test.db",b.qb,api,"test")
+        p=dict(key=secrets.token_hex(10),nick="local_bot",client=client,enabled=False,target=2,hours=0)
+        try:
+            rule.setup(p)
+        except Exception:
+            row=rule.current()
+            if row.get("fid"):
+                f=tl.one(api("filters/"+str(row["fid"])))
+                print("Filter", {k:f.get(k) for k in ("id","enabled","freeleech","announce_types")})
+                print("Indexers",[(x.get("id"),x.get("identifier")) for x in f.get("indexers") or []])
+                print("Actions",[(x.get("type"),x.get("client_id"),x.get("tags","").endswith(tl.MACRO)) for x in f.get("actions") or []])
+            raise
+        print("PASS saved native filter and validated action")
+        wait_for(lambda: (tl.channel(rule.sources()[1]) or {}).get("monitoring"),"Mock IRC joined")
+        rule.setup(dict(p,enabled=True))
+        assert rule.status_info(rule.current())["live"]
+        announce.set()
+        try:
+            torrents=wait_for(lambda:b.qb.call("torrents/info"),"IRC → autobrr → qBittorrent")
+        finally:
+            print("Fixture IDs requested",Fixture.requests)
+            for r in tl.items(api("release?limit=10")):
+                print("Release",r.get("torrent_id"),r.get("freeleech"),r.get("filter_status"),r.get("push_status"))
+        assert Fixture.requests==["82"] and len(torrents)==1
+        tag=torrents[0]["tags"]
+        assert tag==rule.current()["prefix"]+"82", "Tag macro did not expand"
+        rule.cleanup()
+        assert rule.inspect({torrents[0]["hash"]:torrents[0]},torrents)[0]["enabled"]
+        assert torrents[0]["cleanup"]["target"]==2
+        rule.setup(dict(p,enabled=False))
+        assert not rule.details(rule.current())["enabled"]
+        assert len(tl.items(api("filters")))==1
+        print("PASS only freeleech accepted, target attached, pause without duplication")
+    finally:
+        for proc in clients:
+            proc.terminate()
+
+if __name__=="__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        run(Path(folder))
