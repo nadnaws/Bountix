@@ -32,7 +32,7 @@ def wait_for(fn, label, timeout=24):
     raise RuntimeError(label)
 
 
-def serve_irc(ctx, listener, announce):
+def serve_irc(ctx, listener, announce, second):
     sock,_=listener.accept()
     with ctx.wrap_socket(sock,server_side=True) as conn:
         def send(s):
@@ -60,6 +60,11 @@ def serve_irc(ctx, listener, announce):
                 if not announce.wait(40):
                     return
                 for number,flag in [(81,""),(82,"freeleech")]:
+                    send(f":_AnnounceBot_!bot@localhost PRIVMSG {ch} :New Torrent Announcement: <PC :: Iso>  Name:'Linux.Fixture.{number}' uploaded by 'Anonymous' {flag} -  https://www.torrentleech.org/torrent/{number}")
+                    time.sleep(.6)
+                if not second.wait(60):
+                    return
+                for number,flag in [(83,""),(84,"freeleech")]:
                     send(f":_AnnounceBot_!bot@localhost PRIVMSG {ch} :New Torrent Announcement: <PC :: Iso>  Name:'Linux.Fixture.{number}' uploaded by 'Anonymous' {flag} -  https://www.torrentleech.org/torrent/{number}")
                     time.sleep(.6)
 
@@ -136,7 +141,7 @@ def dashboard_test(root):
         }
         fit();check(isDark(),'dark default');
         check(getComputedStyle(document.getElementById('dn')).color==='rgb(255, 97, 102)','red download');
-        check(getComputedStyle(document.getElementById('ul')).color==='rgb(244, 241, 233)','warm upload');
+        check(getComputedStyle(document.getElementById('ul')).color==='rgb(234, 213, 180)','warm upload');
         check(getComputedStyle(document.body).backgroundColor==='rgb(0, 0, 0)','night');
         click('uploadCheck');check(dialog.textContent.includes('No active global rate cap'),'global diagnostic');dialog.close();
         data.torrents[0].upLimit=200;
@@ -146,16 +151,29 @@ def dashboard_test(root):
         dialog.querySelector('form').requestSubmit();
         check(!data.torrents[0].upLimit,'clear individual cap');dialog.close();
         await Promise.resolve();await Promise.resolve();
+        check(!document.querySelector('input.check'),'opt-in selection');
+        click('toggleSelect');
         click('pickRow','1');click('pickRow','5');check(chosen.size===2,'selection');
         click('batch','target');check(dialog.open,'target');dialog.close();
         click('batch','pause');check(data.torrents[0].state==='Paused','pause');
         click('speed');check(dialog.querySelector('[name=up]'),'speed');dialog.close();
         click('torrent','1');click('speed','1');check(dialog.textContent.includes('Transfer limits'),'per-torrent');dialog.close();
         page('Automation');click('rss');check(dialog.querySelector('[name=daily]'),'limit');
-        check(!dialog.querySelector('[name=erase]').checked,'delete off');dialog.close();
+        check(!dialog.querySelector('[name=erase]').checked,'delete off');
+        const scope=dialog.querySelector('[name=scope]');
+        check(scope.value==='freeleech'&&!document.querySelector('#scopeHelp').offsetHeight,'freeleech default');
+        scope.value='all';
+        check(document.querySelector('#scopeHelp').offsetHeight>0,'ratio warning');
+        dialog.querySelector('form').requestSubmit();
+        await Promise.resolve();await Promise.resolve();
+        check(data.rss.scope==='all'&&document.querySelector('#rss').textContent.includes('All new torrents'),'all scope saved');
+        click('rss');check(dialog.querySelector('[name=scope]').value==='all','scope reopened');dialog.close();
         page('Storage');check(document.querySelector('.capacity'),'storage');
         click('guard');check(dialog.querySelector('[name=reserve]'),'guard');dialog.close();
         click('diskTab','Leftovers');check(document.querySelectorAll('.diskrow').length===3,'leftovers');
+        const pathLabel=document.querySelector('.path span');
+        check(pathLabel.scrollWidth<=pathLabel.clientWidth+1&&getComputedStyle(pathLabel).whiteSpace==='nowrap','path label');
+        click('toggleSelect');
         document.querySelector('.diskrow input').click();click('erase');
         check(dialog.textContent.includes('permanently'),'confirmation');dialog.close();
         page('History');click('days','30');check(document.querySelectorAll('.daily').length===31,'days');
@@ -164,7 +182,7 @@ def dashboard_test(root):
     })().catch(e=>document.body.textContent='BROWSER ERROR '+e.message+' '+e.stack)
     </script>
     """
-    html=Path('Bountix-Frost.html').read_text().replace('</body>',tests+'</body>').encode()
+    html=Path('Bountix-Demo.html').read_text().replace('</body>',tests+'</body>').encode()
     class UI(BaseHTTPRequestHandler):
         def do_GET(self):
             self.send_response(200)
@@ -203,9 +221,9 @@ def run(root):
                     "subjectAltName=DNS:irc.torrentleech.org,DNS:www.torrentleech.org"],check=True,stderr=subprocess.DEVNULL)
     ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(cert,pem)
-    announce=threading.Event()
+    announce,second=threading.Event(),threading.Event()
     listener=socket.create_server(("127.0.0.1",7021))
-    threading.Thread(target=serve_irc,args=(ctx,listener,announce),daemon=True).start()
+    threading.Thread(target=serve_irc,args=(ctx,listener,announce,second),daemon=True).start()
     server=HTTPServer(("127.0.0.1",443),Fixture)
     server.socket=ctx.wrap_socket(server.socket,server_side=True)
     threading.Thread(target=server.serve_forever,daemon=True).start()
@@ -363,6 +381,28 @@ def run(root):
         b.qb.call=fixture_call
         rule.cleanup()
         wait_for(lambda:not path.exists() and not real_call("torrents/info"),"opt-in cleanup of synthetic data")
+        b.qb.call=real_call
+        fid=rule.current()["fid"]
+        try:
+            rule.setup(dict(p,scope="all",smart=dict(daily=10)))
+        finally:
+            saved=tl.one(api(f"filters/{fid}"))
+            print("All filter readback",[(k,saved.get(k,"absent")) for k in ("id","enabled","freeleech","announce_types")])
+        assert rule.current()["fid"]==fid and rule.inspect({},[])[0]["scope"]=="all"
+        rule.monitor(999999)
+        assert not rule.details(rule.current())["enabled"]
+        rule.monitor(0)
+        assert rule.details(rule.current())["enabled"]
+        second.set()
+        try:
+            wait_for(lambda:len(real_call("torrents/info"))==2,"regular and freeleech accepted")
+        finally:
+            print("All mode fixture IDs requested",Fixture.requests)
+        assert sorted(Fixture.requests)==["82","83","84"]
+        assert sorted(t["tags"] for t in real_call("torrents/info"))==[rule.current()["prefix"]+n for n in ("83","84")]
+        rule.setup(dict(p,scope="freeleech"))
+        assert rule.details(rule.current())["freeleech"] and len(tl.items(api("filters")))==1
+        print("PASS regular and freeleech announcements, guard, tags, switch back and single filter")
         dashboard_test(root)
     finally:
         for proc in clients:
