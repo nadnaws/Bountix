@@ -1,0 +1,103 @@
+name: Bountix reset check
+on:
+  push:
+    branches: [bountix-reset-check]
+permissions:
+  contents: read
+jobs:
+  reset:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Set up the test terminal
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pexpect python3-requests
+      - name: Verify reinstall and uninstall
+        shell: /usr/bin/python3 {0}
+        run: |
+          import hashlib, json, pexpect, requests, secrets, subprocess as sp, sys, time
+          from pathlib import Path
+          
+          def root(*args):
+              return sp.check_output(['sudo',*args])
+          
+          def install(action, password=None):
+              print('Testing ' + (action or 'initial install'), flush=True)
+              cmd='curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash'
+              if action:
+                  cmd += ' -s -- ' + action
+              job=pexpect.spawn('/bin/bash',['-c',cmd],encoding='utf-8',echo=False,timeout=240)
+              job.logfile_read=sys.stdout
+              if action:
+                  job.expect_exact('Type ' + action.upper() + ' to continue')
+                  job.sendline(action.upper())
+              if password:
+                  print('::add-mask::'+password,flush=True)
+                  for prompt,answer in [('install all three services?', 'y'),('Address [private]',''),('Choose your Bountix password',password),('Confirm password',password)]:
+                      job.expect_exact(prompt)
+                      job.sendline(answer)
+              job.expect(pexpect.EOF)
+              job.close()
+              assert job.exitstatus==0
+          
+          def dashboard(password, expected=200):
+              s=requests.Session()
+              s.headers.update({'X-Bountix':'1'})
+              url='http://127.0.0.1:8787/api/'
+              assert s.post(url+'login',json={'password':password},timeout=15).status_code==expected
+              if expected==200:
+                  state=s.get(url+'state',timeout=15).json()
+                  assert state['qb'] and state['auto'] and state['clients'] and not state['errors']
+          
+          def client():
+              cfg=json.loads(root('cat','/etc/bountix/config.json'))
+              s=requests.Session()
+              s.headers.update({'Origin':cfg['qb'],'Referer':cfg['qb']+'/'})
+              assert s.post(q+'auth/login',data={'username':cfg['user'],'password':cfg['password']},timeout=10).text.strip()=='Ok.'
+              return s
+          
+          def queued(s):
+              for _ in range(20):
+                  if any(r['hash']==key for r in s.get(q+'torrents/info',timeout=10).json()):
+                      return
+                  time.sleep(1)
+              raise AssertionError('Private fixture missing from qBittorrent')
+          
+          def backup(action):
+              entry=root('find','/var/backups/bountix','-maxdepth','1','-name','before-'+action+'-*').decode().strip()
+              assert root('stat','-c','%a',entry).strip()==b'700'
+              for f in ['etc/bountix/config.json','etc/bountix/setup.json','var/lib/bountix/rss.sqlite3','var/lib/bountix-qb/.config/qBittorrent/qBittorrent.conf']:
+                  root('test','-s',entry+'/'+f)
+              root('test','-d',entry+'/var/lib/bountix-auto/config')
+              assert root('cat',path)==payload
+          
+          old,new=secrets.token_urlsafe(24),secrets.token_urlsafe(24)
+          install('',old)
+          dashboard(old)
+          q='http://127.0.0.1:8080/api/v2/'
+          s=client()
+          payload=b'bountix'
+          path='/var/lib/bountix-qb/Downloads/fixture.bin'
+          sp.run(['sudo','-u','bountix-qb','tee',path],input=payload,stdout=sp.DEVNULL,check=True)
+          info=b'd6:lengthi7e4:name11:fixture.bin12:piece lengthi16384e6:pieces20:'+hashlib.sha1(payload).digest()+b'7:privatei1ee'
+          key=hashlib.sha1(info).hexdigest()
+          resp=s.post(q+'torrents/add',data={'paused':'true','savepath':str(Path(path).parent)},files={'torrents':('fixture.torrent',b'd4:info'+info+b'e','application/x-bittorrent')},timeout=10)
+          assert resp.text.strip()=='Ok.'
+          queued(s)
+          print('PASS initial install and private queue entry',flush=True)
+          install('reinstall',new)
+          dashboard(old,401)
+          dashboard(new)
+          queued(client())
+          backup('reinstall')
+          print('PASS reinstall, login rotation, client pairing, queue, payload, and private backup',flush=True)
+          install('uninstall')
+          for unit in ['bountix','bountix-qb','bountix-auto']:
+              assert sp.run(['systemctl','is-active','--quiet',unit]).returncode!=0
+              assert not Path('/etc/systemd/system/'+unit+'.service').exists()
+          assert not Path('/usr/local/bin/bountix').exists()
+          root('test','!','-e','/etc/bountix/config.json')
+          root('test','-s','/var/lib/bountix-qb/.local/share/qBittorrent/BT_backup/'+key+'.fastresume')
+          backup('uninstall')
+          print('PASS uninstall, stopped services, removed CLI and units, preserved payload and queue, private backup',flush=True)
