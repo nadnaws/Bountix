@@ -123,6 +123,14 @@ def dashboard_test(root):
         check(document.querySelectorAll('.torrentRow.entry').length===12,'transfers');
         fit();click('theme');check(isDark(),'theme');
         check(getComputedStyle(document.body).backgroundColor==='rgb(7, 9, 12)','night');
+        click('uploadCheck');check(dialog.textContent.includes('No active global rate cap'),'global diagnostic');dialog.close();
+        data.torrents[0].upLimit=200;
+        click('torrent','1');dialog.querySelector('[data-act="uploadCheck"]').click();
+        check(dialog.textContent.includes('Upload cap set'),'transfer diagnostic');
+        dialog.querySelector('[name=torrent]').click();
+        dialog.querySelector('form').requestSubmit();
+        check(!data.torrents[0].upLimit,'clear individual cap');dialog.close();
+        await Promise.resolve();await Promise.resolve();
         click('pickRow','1');click('pickRow','5');check(chosen.size===2,'selection');
         click('batch','target');check(dialog.open,'target');dialog.close();
         click('batch','pause');check(data.torrents[0].state==='Paused','pause');

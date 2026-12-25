@@ -193,6 +193,8 @@ html.dark{color-scheme:dark;--ink:#f2f4fa;--muted:#a3acbc;--line:#2b303b;--fog:#
 .dark .meter{background:repeating-linear-gradient(90deg,transparent 0 calc(2.85714% - 2px),var(--surface) calc(2.85714% - 2px) 2.85714%),linear-gradient(to right,var(--orange) var(--n),var(--weak) var(--n))}
 .dark :focus-visible{outline-color:var(--orange)}.dark #toast,.dark .readout{background:#e8edf5;color:#151920}
 @media(max-width:700px){.dark nav button.on{background:none}}
+.inspectUp{padding:0;line-height:inherit}.inspectUp svg:last-child{width:12px;height:12px;margin-left:-4px}.inspectUp:hover{color:var(--rust);background:none}.checkLimit{font:11px var(--mono);color:var(--rust)}
+dialog .capChoice input{accent-color:var(--orange)}dialog .capChoice:has(:checked),.dark dialog .capChoice:has(:checked),.dark dialog .capChoice:has(:checked) small{background:var(--fog);border-color:var(--orange);color:var(--ink)}
 </style></head><body class="opening">
 <aside>
 <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 38" fill="currentColor"><path fill-rule="evenodd" d="M11 3h18c12 0 11 13 3 16 7 3 4 16-8 16H1L11 3Zm7 7-2 6h8c5 0 6-6 2-6Zm-4 12-2 6h9c5 0 7-6 2-6Z"/><path d="M2 3h6l-2 7H0Z"/></svg>Bountix</div>
@@ -283,7 +285,7 @@ function renderPage(){
  $('.search input').oninput=e=>{query=e.target.value;marked.clear();visibleCount=100;listing()};
  $('#monitor').innerHTML=view!=='Transfers'?'':`<div class="levels">
  <div><div class="measure">${icon('arrowDown','orange')}Download</div><div id="dn" class="num"></div></div>
- <div><div class="measure">${icon('arrowUp')}Upload</div><div id="ul" class="num"></div></div>
+ <div><button class="measure inspectUp" data-act="uploadCheck" title="Check upload limits" aria-label="Check upload limits">${icon('arrowUp')}Upload${icon('next')}</button><div id="ul" class="num"></div></div>
  <div class="rateTotal"><div class="measure">${icon('divide')}Share ratio</div><div class="num" id="share"></div></div>
  <div class="chooser" role="group" aria-label="Chart range"></div>
  <select class="periodMenu" aria-label="Chart range">${periods.map(n=>'<option value="'+n+'" '+(period===n?'selected':'')+'>'+duration(n)+'</option>').join('')}</select></div>
@@ -328,6 +330,7 @@ function draw(){
  const rate=v=>bytes(v,true).replace(/ (.+)$/,' <span>$1</span>');
  $('#dn').innerHTML=data.qb?rate(data.down??sum(data.torrents,'down')):'—';
  $('#ul').innerHTML=data.qb?rate(data.up??sum(data.torrents,'up')):'—';
+ if(data.upLimit>0)$('#ul').insertAdjacentHTML('beforeend','<div class="checkLimit">Cap '+bytes(data.upLimit*1024,true)+'</div>');
  $('#share').textContent=data.downloaded?ratio(data.uploaded/data.downloaded):'—';
  replaceIfChanged('.chooser',periods.map(n=>`<button class="${period===n?'active':''}" data-act="period" data-id="${n}" aria-pressed="${n===period}">${duration(n)}</button>`).join(''));
  const plot=$('.plot'),cols=Math.max(58,Math.min(320,Math.floor((plot.clientWidth||900)/4.5)));
@@ -574,11 +577,58 @@ Object.assign(paths,{
 let preference;
 try{preference=localStorage.getItem('bountix-theme')}catch{}
 theme(preference==='dark');
+let checkSeq=0;
+async function uploadDialog(t){
+ const seq=++checkSeq, item=t?{hash:t.hash,added:t.added}:{};
+ modal('Upload check','<p class="help">Reading qBittorrent settings…</p>');
+ const owns=()=>seq===checkSeq&&dialog.open&&$('#sheetTitle').textContent==='Upload check';
+ try{
+ const d=demo?{active:(data.upLimit||0)*1024,normal:(data.upLimit||0)*1024,alternate:10240,alternative:false,scheduled:false,port:49372,connection:'connected',queue:false,slots:-1,torrentSlots:-1,speed:sum(data.torrents,'up'),torrent:(t?.upLimit||0)*1024,peers:t?.up?3:0,seeds:7,swarm:8,torrentSpeed:t?.up}:await request('uploadCheck',item);
+ if(!owns())return;
+ const rate=v=>v==null?'Unknown':v>0?bytes(v,true):'Unlimited';
+ const count=n=>n==null||n<0?'Unknown':n;
+ const limit=n=>n==null?'Unknown':n===-1?'Unlimited':n;
+ const capped=d.active>0||t&&d.torrent>0;
+ const notes=[];
+ if(t&&t.state==='Paused')notes.push('This transfer is paused.');
+ if(t&&d.state==='queuedUP')notes.push('This transfer is waiting for a seeding slot.');
+ if(d.connection==='firewalled')notes.push('qBittorrent reports restricted incoming connections. Check the peer port on the server and at your provider.');
+ if(d.connection==='disconnected')notes.push('qBittorrent reports no network connection.');
+ if(t&&d.peers===0)notes.push('No downloaders are connected to this transfer right now.');
+ if(d.scheduled)notes.push('The schedule can switch the active speed profile automatically.');
+ const rows=[['Current upload',bytes(t?d.torrentSpeed:d.speed,true)],['Active profile',d.alternative?'Alternate':'Normal'],['Active global cap',rate(d.active)]];
+ if(t)rows.push(['Transfer cap',rate(d.torrent)],['Connected downloaders',count(d.peers)],['Swarm downloaders',count(d.swarm)],['Connected seeds',count(d.seeds)]);
+ rows.push(['Connection',d.connection||'Unknown'],['Peer port',d.port||'Unknown'],['Upload slots',limit(d.slots)],['Slots per torrent',limit(d.torrentSlots)],['Seeding queue',d.queue?'On':'Off']);
+ if(d.queue)rows.push(['Active seeding limit',limit(d.maxSeeding)],['Active transfer limit',limit(d.maxActive)]);
+ rows.push(['Normal upload cap',rate(d.normal)],['Alternate upload cap',rate(d.alternate)],['Schedule',d.scheduled?'On':'Off']);
+ const controls=(d.active>0?'<label class="deleteChoice capChoice"><input type="checkbox" name="global">Clear active global upload cap<small>Applies to all transfers in this speed profile.</small></label>':'')+(t&&d.torrent>0?'<label class="deleteChoice capChoice"><input type="checkbox" name="torrent">Clear this transfer’s upload cap</label>':'');
+ modal('Upload check',`<p class="help">${esc(t?.name||'All qBittorrent transfers')}${demo?' · Demo':''}</p>
+ <h3>${capped?'Upload cap set':t?'No active rate cap':'No active global rate cap'}</h3>
+ ${notes.length?'<p class="warn">'+esc(notes.join(' '))+'</p>':''}
+ ${pairs(rows)}<p class="help">Actual upload depends on peers requesting pieces you have. ${t?'':'Open a transfer to check its own limit and peer counts.'}</p>
+ ${controls}${controls?'<button class="primary">Clear selected caps</button>':''}
+ <button class="edit" type="button" data-act="uploadCheck" data-id="${esc(t?.hash||'')}">Check again</button>`,controls?async fd=>{
+ if(!fd.has('global')&&!fd.has('torrent'))throw Error('Select an upload cap to clear.');
+ if(busy)return;
+ busy=true;revision++;
+ try{
+ for(const scope of ['torrent','global'])if(fd.has(scope)){
+ if(demo)(scope==='global'?data:t).upLimit=0;
+ else await request('clearUpload',{...item,scope,alternative:d.alternative,expected:scope==='global'?d.active:d.torrent})
+ }
+ if(!demo)await refresh(true);else render();
+ if(owns())await uploadDialog(t);
+ }finally{busy=false}
+ }:null)
+ }catch(e){if(owns())msg(e.message)}
+}
+
+
 function speedDialog(t){
  const scope=t?'torrent':'global',v=t||data;
  modal(t?'Transfer limits':'Global speed limits',`<p class="help">${t?esc(t.name):'Applies to all qBittorrent transfers.'} Use 0 for unlimited.</p>
  <div class="thresholds">${['down','up'].map(k=>`<label>${k==='down'?'Download':'Upload'} · KiB/s<input type="number" required name="${k}" min="0" max="2097151" value="${v[k+'Limit']||0}"></label>`).join('')}</div>
- <button class="primary">Save limits</button>`,async fd=>mutate('speed',{scope,hash:t?.hash,added:t?.added,downLimit:+fd.get('down'),upLimit:+fd.get('up')},'Speed limits updated'))
+ <button class="primary">Save limits</button><button type="button" class="edit" data-act="uploadCheck" data-id="${esc(t?.hash||'')}">Check upload limits</button>`,async fd=>mutate('speed',{scope,hash:t?.hash,added:t?.added,downLimit:+fd.get('down'),upLimit:+fd.get('up')},'Speed limits updated'))
 }
 function bulkBar(rows){
  displayed=rows;
@@ -702,6 +752,7 @@ function extra(action,id,t){
  switch(action){
  case 'theme':theme(!isDark());break;
  case 'speed':if(!id||t)speedDialog(t);break;
+ case 'uploadCheck':if(!id||t)uploadDialog(t);break;
  case 'guard':guardDialog();break;
  case 'days':days=+id;listing();break;
  case 'refresh':loadPanel();break;
@@ -745,7 +796,7 @@ function act(action,id){
  case 'rss':editRule();break;
  case 'cleanup':if(t?.cleanup)editLimit(t);break;
  case 'managed':tracker='';view='Transfers';tab='All';query='TorrentLeech · Freeleech';renderPage();window.scrollTo(0,0);break;
- case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
+ case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button><button class="edit between" data-act="uploadCheck" data-id="${esc(id)}">Upload check<span>${icon('arrowUp')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
  case 'ask':if(t)askRemove(t);break;
  case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;
  case 'toggle':if(f)mutate('toggle',{id:f.id,enabled:!f.enabled},f.enabled?'Filter disabled':'Filter enabled');break;

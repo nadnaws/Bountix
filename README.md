@@ -88,6 +88,12 @@ The private SQLite database under `/var/lib/bountix` stores filter IDs, seeding 
 - **Storage → Storage guard** pauses the linked TorrentLeech filter below a reserve in GiB or when the free-space reading is unavailable. It resumes a guard-paused rule after recovery. Choose Pause in Automation to keep the rule paused. The check runs about once a minute while Bountix is running. Existing downloads, manual adds and other filters can still fill the disk. Allow room for downloads in progress. Zero disables the guard.
 - **Automation → TorrentLeech → Edit rule** lets you limit new freeleech releases by size in MB, comma-separated tracker categories and number of downloads per calendar day in autobrr. Leave fields blank for no additional limits. The freeleech requirement stays on.
 
+## Checking low upload speeds
+
+Click **Upload** above the graph to see the current global speed profile, alternative limits, schedule, queue, upload slots and connection status. Open a transfer and select **Upload check** for its individual limit and connected downloader count. If a cap is active you can clear it separately. Bountix verifies the result and leaves download limits and the other speed profile unchanged.
+
+With no cap, compare peer counts and actual speeds over time. An incomplete transfer can only upload pieces it has. An idle swarm can yield little upload even on a fast server. If qBittorrent reports restricted connectivity, check the configured peer port with the host. Keep the Web UI private. For a summary in the server terminal without torrent names or credentials, run `sudo /usr/bin/python3 -I -B /opt/bountix/bountix.py --upload-check`.
+
 ## Daily use
 
 - Use the moon or sun next to Settings to change themes. Your browser remembers your choice.
