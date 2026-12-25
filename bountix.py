@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+from urllib.parse import parse_qs
 import shutil
 import sys
 import threading
@@ -23,7 +24,8 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 ROOT = Path(__file__).resolve().parent
 CONFIG = Path(os.environ.get("BOUNTIX_CONFIG", "/etc/bountix/config.json"))
 sys.path.insert(0,str(ROOT))
-from torrentleech import TorrentLeech, Invalid
+from torrentleech import TorrentLeech, Invalid, ID, limits
+import storage
 
 rss = None
 cfg = {}
@@ -125,6 +127,7 @@ class Qbit:
                         or rows[0].get("hash", "").lower() != key.lower()
                         or rows[0].get("added_on") != added):
                     raise BadInput("This transfer changed. Reopen it before deleting files.")
+                selection([dict(hash=key,added=added)],True,self)
             return self.call("torrents/delete", {"hashes": key, "deleteFiles": "true" if delete_files else "false"})
         if self.modern is None:
             version = self.call("app/version").lstrip("v").split(".")[0]
@@ -219,6 +222,7 @@ def join(torrents, rules, recent):
         progress = t.get("progress", 0)
         output.append(dict(hash=key, name=name, size=t.get("size", 0), progress=progress,
                            state=status(t.get("state", ""), progress), tracker=tracker,
+                           downLimit=max(0,t.get("dl_limit",0))//1024, upLimit=max(0,t.get("up_limit",0))//1024,
                            down=t.get("dlspeed", 0), up=t.get("upspeed", 0),
                            ratio=t.get("ratio", -1), uploaded=t.get("uploaded", 0),
                            downloaded=t.get("downloaded", 0), added=added,
@@ -260,7 +264,9 @@ def state():
         recent = sorted(recent + logs, key=lambda r:r.get("time") or "",reverse=True)
         if info["error"]:
             errors.append(info["error"])
-    return dict(torrents=summaries, rss=info,
+    return dict(torrents=summaries, rss=info, managedDisk=bool(os.environ.get("BOUNTIX_DOWNLOADS")),
+                downLimit=max(0,stats.get("dl_rate_limit",0))//1024,
+                upLimit=max(0,stats.get("up_rate_limit",0))//1024,
                 filters=rules, releases=recent, clients=res.get("clients", []),
                 down=stats.get("dl_info_speed"), up=stats.get("up_info_speed"),
                 uploaded=stats.get("alltime_ul"), downloaded=stats.get("alltime_dl"),
@@ -269,7 +275,75 @@ def state():
                 links=cfg.get("links", {}))
 
 
+def selection(items, erase=False, client=qb):
+    if not isinstance(items,list) or not 1<=len(items)<=100 or type(erase)!=bool:
+        raise BadInput("Select 1 to 100 transfers.")
+    rows = client.call("torrents/info")
+    live = {t["hash"]:t for t in rows}
+    keys = []
+    for item in items:
+        key = item["hash"]
+        if (not ID.fullmatch(key) or key in keys or key not in live or type(item["added"])!=int
+                or item["added"]<=0 or item["added"]!=live[key].get("added_on")):
+            raise BadInput("Transfers changed. Refresh your selection.")
+        if erase:
+            storage.ownership(rows)
+            path = Path(live[key]["content_path"])
+            for other,t in live.items():
+                other_path = Path(t["content_path"])
+                if other!=key and (other_path==path or path in other_path.parents or other_path in path.parents):
+                    raise BadInput("Another torrent uses this path. Keep the files.")
+        keys.append(key)
+    return "|".join(keys)
+
+
+def bulk(p):
+    op, items = p["action"],p["items"]
+    erase = p.get("deleteFiles",False)
+    keys = selection(items,erase)
+    if op=="remove":
+        qb.call("torrents/delete",{"hashes":keys,"deleteFiles":"true" if erase else "false"})
+    elif op in ("pause","resume"):
+        modern = int(qb.call("app/version").lstrip("v").split(".")[0])>=5
+        route = {"pause":"stop","resume":"start"}[op] if modern else op
+        qb.call("torrents/"+route,{"hashes":keys})
+    elif op=="target":
+        limits(p)
+        with rss.lock,rss.db() as db:
+            for item in items:
+                if not db.execute("""UPDATE tasks SET target=?,hours=?,enabled=1
+                        WHERE hash=? AND tag=? AND added=? AND client=?""",
+                        (p["target"],p["hours"],item["hash"],item["tag"],item["added"],rss.client)).rowcount:
+                    raise BadInput("Select only managed TorrentLeech transfers.")
+    else:
+        raise BadInput("Unknown bulk action.")
+
+
+def speed(p):
+    values = (p["downLimit"],p["upLimit"])
+    if any(type(v)!=int or not 0<=v<=2097151 for v in values):
+        raise BadInput("Use whole KiB/s or zero for unlimited.")
+    if p.get("scope")=="global":
+        path, args = "transfer/",{}
+    elif p.get("scope")=="torrent":
+        path, args = "torrents/",dict(hashes=selection([p]))
+    else:
+        raise BadInput("Choose a scope.")
+    for direction,v in zip(("Download","Upload"),values):
+        qb.call(path+"set"+direction+"Limit",dict(args,limit=v*1024))
+
+
 def change(op, p):
+    if op=="speed":
+        return speed(p)
+    if op=="bulk":
+        return bulk(p)
+    if op=="guard":
+        if type(p["reserve"])!=int:
+            raise BadInput("Select a storage reserve.")
+        return rss.monitor(p["reserve"])
+    if op=="deleteFiles":
+        return storage.delete(os.environ.get("BOUNTIX_DOWNLOADS"),qb,p)
     if op == "torrentleech":
         rss.setup(p)
     elif op == "cleanup":
@@ -368,7 +442,8 @@ class Handler(BaseHTTPRequestHandler):
         post = self.command == "POST"
         if self.path == "/" and not post:
             return self.send(200, HTML)
-        if self.headers.get("X-Bountix") != "1" or not self.path.startswith("/api/"):
+        download = not post and self.path.startswith("/api/file?")
+        if (self.headers.get("X-Bountix") != "1" and not download) or not self.path.startswith("/api/"):
             return self.send(404, {"error": "Unknown route."})
         op = self.path[5:]
         token = SimpleCookie(self.headers.get("Cookie", "")).get("bountix_session")
@@ -392,6 +467,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, dict(ok=True), result)
         if not authenticated:
             return self.send(401, dict(error="Sign in again."))
+        if download:
+            args = parse_qs(urlsplit(self.path).query,max_num_fields=2)
+            return storage.stream(self,os.environ.get("BOUNTIX_DOWNLOADS"),args["path"][0],args["stamp"][0])
+        if not post and op=="storage":
+            return self.send(200,storage.scan(os.environ.get("BOUNTIX_DOWNLOADS"),qb))
+        if not post and op=="history":
+            return self.send(200,rss.history())
         if not post and op == "state":
             return self.send(200, state())
         if not post:

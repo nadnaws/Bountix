@@ -166,6 +166,14 @@ def run(root):
         rule.setup(dict(enabled=False,target=2,hours=0))
         rule.setup(dict(enabled=True,target=2,hours=0))
         assert rule.status_info(rule.current())["live"]
+        rule.setup(dict(p,smart=dict(minMB=1,maxMB=3000,categories="PC*",daily=3)))
+        assert rule.details(rule.current())["max_downloads"]==3
+        rule.setup(dict(p,smart=dict(daily=3)))
+        rule.monitor(999999)
+        assert rule.options()["held"] and not rule.details(rule.current())["enabled"]
+        rule.monitor(0)
+        assert rule.details(rule.current())["enabled"] and rule.history()
+        print("PASS smart freeleech, history, guard pause and resume")
         announce.set()
         try:
             torrents=wait_for(lambda:b.qb.call("torrents/info"),"IRC → autobrr → qBittorrent")
@@ -184,6 +192,26 @@ def run(root):
         assert view["rss"]["live"] and view["torrents"][0]["cleanup"]["target"]==2
         assert not view["filters"]
         print("PASS Bountix state and private key redaction")
+        item=dict(hash=torrents[0]["hash"],added=torrents[0]["added_on"],tag=tag)
+        b.change("speed",dict(scope="global",upLimit=333,downLimit=444))
+        b.change("speed",dict(item,scope="torrent",upLimit=222,downLimit=111))
+        b.change("bulk",dict(items=[item],action="target",target=3,hours=5))
+        b.change("bulk",dict(items=[item],action="pause"))
+        wait_for(lambda:b.state()["torrents"][0]["state"]=="Paused","bulk pause")
+        view=b.state()
+        assert view["upLimit"]==333 and view["downLimit"]==444, (view["upLimit"],view["downLimit"])
+        assert view["torrents"][0]["upLimit"]==222 and view["torrents"][0]["downLimit"]==111
+        assert view["torrents"][0]["cleanup"]["target"]==3
+        b.change("bulk",dict(items=[item],action="resume"))
+        disk=root/"Downloads"
+        disk.mkdir(exist_ok=True)
+        os.environ["BOUNTIX_DOWNLOADS"]=str(disk)
+        tmp=disk/"synthetic.txt"
+        tmp.write_text("synthetic")
+        f=next(x for x in b.storage.scan(disk,b.qb)["files"] if x["path"]==tmp.name)
+        b.change("deleteFiles",dict(confirm=True,files=[f]))
+        assert not tmp.exists()
+        print("PASS storage, global and per-transfer limits, bulk targets and resume")
         rule.setup(dict(p,enabled=False))
         assert not rule.details(rule.current())["enabled"]
         assert len(tl.items(api("filters")))==1
@@ -203,5 +231,6 @@ def run(root):
         listener.close()
 
 if __name__=="__main__":
+    subprocess.run(["bash","install.sh","--check"],check=True)
     with tempfile.TemporaryDirectory() as folder:
         run(Path(folder))

@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
+import json
 import math
 import re
 import secrets
@@ -72,6 +73,26 @@ def channel(net):
                  if c.get("name","").lower() == CHANNEL and c.get("enabled")), None)
 
 
+def smart(p):
+    low, high, count = [p.get(k,0) for k in ("minMB","maxMB","daily")]
+    categories = p.get("categories","").strip()
+    if not all(type(v)==int and 0<=v<=100000000 for v in (low,high,count)) or count>10000 or (high and low>high):
+        raise Invalid("Check minimum, maximum and daily limit.")
+    if len(categories)>300 or (categories and any(not x.strip() or not re.fullmatch(
+            r"[\w *?&/().+:-]+",x) for x in categories.split(","))):
+        raise Invalid("Enter category names separated by commas.")
+    return dict(min_size=f"{low}MB" if low else "",max_size=f"{high}MB" if high else "",
+                match_categories=categories,max_downloads=count,max_downloads_unit="DAY",
+                max_downloads_period=1,max_downloads_window_type="FIXED")
+
+
+def deletion(p):
+    value = p.get("deleteFiles",False)
+    if type(value)!=bool:
+        raise Invalid("Select a valid cleanup choice.")
+    return value
+
+
 def native_filter():
     # Omitted slices become SQL NULL on autobrr's SQLite backend.
     fields = ("origins except_origins bonus resolutions codecs sources containers match_hdr "
@@ -114,7 +135,7 @@ class TorrentLeech:
         self.client = hashlib.sha256(client.encode()).hexdigest()
         self.lock = threading.RLock()
         self.setup_lock = threading.Lock()
-        self.failure = ""
+        self.failure = self.monitor_error = ""
         self.status = {}
         self.refresh_at = 0
         with self.db() as db:
@@ -127,6 +148,11 @@ class TorrentLeech:
                 CREATE TABLE IF NOT EXISTS tasks (
                     tag TEXT PRIMARY KEY, client TEXT, hash TEXT, added INTEGER, target REAL,
                     hours REAL, number TEXT, created REAL, enabled INTEGER);
+                CREATE TABLE IF NOT EXISTS options(client TEXT PRIMARY KEY, prefs TEXT);
+                CREATE TABLE IF NOT EXISTS erase(tag TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS history(client TEXT, day TEXT, down INTEGER, up INTEGER,
+                    PRIMARY KEY(client,day));
+                CREATE TABLE IF NOT EXISTS counters(client TEXT PRIMARY KEY, down INTEGER, up INTEGER);
                 CREATE TABLE IF NOT EXISTS log (at REAL, name TEXT, status TEXT);
             """)
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rule'").fetchone():
@@ -148,6 +174,63 @@ class TorrentLeech:
     def log(self, db, name, status):
         db.execute("INSERT INTO log VALUES(?,?,?)",(time.time(),name,status))
         db.execute("DELETE FROM log WHERE rowid NOT IN (SELECT rowid FROM log ORDER BY rowid DESC LIMIT 100)")
+
+    def options(self):
+        with self.db() as db:
+            row = db.execute("SELECT prefs FROM options WHERE client=?",(self.client,)).fetchone()
+            return json.loads(row[0]) if row else {}
+
+    def update_options(self, **changes):
+        prefs = dict(self.options(),**changes)
+        with self.db() as db:
+            db.execute("INSERT OR REPLACE INTO options VALUES(?,?)",(self.client,json.dumps(prefs)))
+        self.refresh_at = 0
+
+    def history(self):
+        with self.db() as db:
+            return [dict(row) for row in db.execute("""SELECT day,down,up FROM history WHERE client=?
+                    AND day>=date('now','-89 days') ORDER BY day DESC""",(self.client,))]
+
+    def record(self, stats):
+        d,u = stats.get("alltime_dl"),stats.get("alltime_ul")
+        if not all(type(x)==int and x>=0 for x in (d,u)):
+            return
+        with self.db() as db:
+            old = db.execute("SELECT down,up FROM counters WHERE client=?",(self.client,)).fetchone()
+            db.execute("INSERT OR REPLACE INTO counters VALUES(?,?,?)",(self.client,d,u))
+            db.execute("""INSERT INTO history VALUES(?,date('now'),?,?)
+                          ON CONFLICT(client,day) DO UPDATE SET down=down+excluded.down,up=up+excluded.up""",
+                       (self.client,max(0,d-old[0]) if old else 0,max(0,u-old[1]) if old else 0))
+            db.execute("DELETE FROM history WHERE day<date('now','-89 days')")
+
+    @staticmethod
+    def low(free, reserve):
+        return bool(reserve and (type(free)!=int or free<reserve*1024**3))
+
+    def monitor(self, reserve=None):
+        if reserve is not None and (type(reserve)!=int or not 0<=reserve<=1000000):
+            raise Invalid("Enter the reserve in whole GiB. Zero disables the guard.")
+        with self.setup_lock:
+            try:
+                stats = self.qb.call("sync/maindata?rid=0")["server_state"]
+            except Exception:
+                stats = {}
+            self.record(stats)
+            prefs = self.options()
+            if reserve is not None:
+                self.update_options(reserve=reserve)
+            else:
+                reserve = prefs.get("reserve",0)
+            rule = self.current()
+            if rule.get("installed") and rule["client"]==self.client and (reserve or prefs.get("held")):
+                hold = self.low(stats.get("free_space_on_disk"),reserve)
+                if hold and self.details(rule).get("enabled"):
+                    self.set_enabled(rule,False,rule["target"],rule["hours"])
+                    self.update_options(held=True)
+                elif not hold and prefs.get("held"):
+                    self.set_enabled(rule,True,rule["target"],rule["hours"])
+                    self.update_options(held=False)
+            self.monitor_error = "" if stats else "Cannot read disk space or traffic counters."
 
     def current(self):
         with self.db() as db:
@@ -191,7 +274,7 @@ class TorrentLeech:
         return idx["id"]
 
     def setup(self, p):
-        with self.setup_lock:
+        with self.setup_lock, self.lock:
             try:
                 self.save(p)
             except HTTPError as exc:
@@ -206,6 +289,10 @@ class TorrentLeech:
         if type(enabled) is not bool:
             raise Invalid("Select a filter state.")
         target,hours = limits(p)
+        prefs = self.options()
+        settings = p.get("smart",prefs.get("smart",{}))
+        fields = smart(settings)
+        erase = deletion(p) if "deleteFiles" in p else prefs.get("deleteFiles",False)
         rule = self.current()
         if rule and rule["client"] != self.client:
             raise Invalid("qBittorrent account changed. Check the existing filter in autobrr.")
@@ -233,13 +320,33 @@ class TorrentLeech:
             if current.get("name") != LABEL or current.get("enabled"):
                 raise Invalid("The new filter changed. Check it in autobrr.")
             if not current.get("actions") and not current.get("indexers"):
-                body = dict(native_filter(), id=rule["fid"],indexers=[{"id":rule["idx"]}],
+                body = dict(native_filter(), **fields, id=rule["fid"],indexers=[{"id":rule["idx"]}],
                             actions=[action_for(rule["prefix"],rule["downloader"])])
                 self.autobrr(f'filters/{rule["fid"]}',body,"PUT")
             self.details(rule)
             with self.db() as db:
                 db.execute("UPDATE native SET installed=1")
-        self.set_enabled(rule,enabled,target,hours)
+        # Preserve the action ID, release tag and any unrelated native filter settings.
+        f = self.details(rule)
+        def matches(f):
+            return all((f.get(k) or "")==(v or "") for k,v in fields.items()
+                       if not k.startswith("max_downloads_") or fields["max_downloads"])
+        if "smart" in p and not matches(f):
+            if f.get("enabled"):
+                self.set_enabled(rule,False,rule["target"],rule["hours"])
+            body = dict(native_filter(),**f)
+            body.update(fields,enabled=False,indexers=[{"id":rule["idx"]}])
+            self.autobrr(f'filters/{rule["fid"]}',body,"PUT")
+            if not matches(self.details(rule)):
+                raise Invalid("autobrr did not confirm these size, category or daily limits. Check the paused rule.")
+        hold = False
+        if enabled and prefs.get("reserve"):
+            free = self.qb.call("sync/maindata?rid=0")["server_state"].get("free_space_on_disk")
+            hold = self.low(free,prefs["reserve"])
+        self.set_enabled(rule,enabled and not hold,target,hours)
+        self.update_options(smart={k:settings[k] for k in ("minMB","maxMB","daily","categories") if k in settings},
+                            held=hold, deleteFiles=erase,
+                            eraseAfter=prefs.get("eraseAfter",0) if prefs.get("deleteFiles") else int(time.time())+1)
 
     def set_enabled(self, rule, enabled, target, hours):
         path = f'filters/{rule["fid"]}'
@@ -301,6 +408,10 @@ class TorrentLeech:
             if not row:
                 raise Invalid("No matching managed torrent.")
             r,h = limits(p) if enabled else (row["target"],row["hours"])
+            if "deleteFiles" in p:
+                db.execute("DELETE FROM erase WHERE tag=?",(row["tag"],))
+                if deletion(p) and enabled:
+                    db.execute("INSERT INTO erase VALUES(?)",(row["tag"],))
             db.execute("UPDATE tasks SET target=?,hours=?,enabled=? WHERE tag=?",
                        (r,h,enabled,row["tag"]))
 
@@ -308,12 +419,13 @@ class TorrentLeech:
         indexed = {t["hash"]:t for t in summaries}
         with self.db() as db:
             tasks = db.execute("SELECT * FROM tasks WHERE client=?",(self.client,)).fetchall()
+            deleting = {x[0] for x in db.execute("SELECT tag FROM erase")}
             logs = db.execute("SELECT * FROM log ORDER BY at DESC LIMIT 60").fetchall()
         for task in tasks:
             key = task["hash"]
             if key in indexed and self.same(task,torrents[key]):
                 indexed[key].update(filter=LABEL,source="qBittorrent tag",
-                                    cleanup=dict(enabled=bool(task["enabled"]),tag=task["tag"],
+                                    cleanup=dict(deleteFiles=task["tag"] in deleting,enabled=bool(task["enabled"]),tag=task["tag"],
                                                  target=task["target"],hours=task["hours"]))
         history = [dict(name=x["name"],status=x["status"],filter=LABEL,tracker="TorrentLeech",
                         time=datetime.fromtimestamp(x["at"],timezone.utc).isoformat()) for x in logs]
@@ -324,10 +436,15 @@ class TorrentLeech:
             self.refresh_at = time.monotonic()+8
         info = dict(self.status,configured=bool(rule.get("installed")),fid=rule.get("fid"),
                     target=rule.get("target"),hours=rule.get("hours",0),error=self.failure)
+        info.update(self.options())
+        if info.get("held"):
+            info.update(live=False,note="Storage guard paused new downloads. They resume when space recovers.")
+        info["error"] = self.failure or self.monitor_error
         return info,history
 
     def adopt(self, rule, by_tag):
         # The filter expands TorrentID in its tag. Each tag binds once, even across restarts.
+        prefs = self.options()
         pattern = re.compile(re.escape(rule["prefix"])+r"([0-9]{1,20})")
         with self.db() as db:
             for tag, matches in by_tag.items():
@@ -339,6 +456,8 @@ class TorrentLeech:
                         or sum(s.strip().startswith("bountix-tl-") for s in t["tags"].split(","))!=1):
                     continue
                 if db.execute("INSERT OR IGNORE INTO claimed VALUES(?)",(tag,)).rowcount:
+                    if prefs.get("deleteFiles") and t["added_on"]>=prefs["eraseAfter"]:
+                        db.execute("INSERT INTO erase VALUES(?)",(tag,))
                     db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,1)",
                         (tag,self.client,t["hash"],t["added_on"],rule["target"],rule["hours"],match[1],time.time()))
 
@@ -393,17 +512,27 @@ class TorrentLeech:
                 if (len(check) != 1 or check[0].get("hash") != key or not self.same(row,check[0])
                     or not ready(check[0],row["target"],row["hours"])):
                     continue
-                self.qb.action("remove",key)
+                with self.db() as db:
+                    erase = bool(db.execute("SELECT 1 FROM erase WHERE tag=?",(tag,)).fetchone())
+                if erase:
+                    self.qb.action("remove",key,delete_files=True,added=row["added"])
+                else:
+                    self.qb.action("remove",key)
                 remaining = self.qb.call("torrents/info?hashes="+key)
                 if remaining:
                     continue
                 with self.db() as db:
                     db.execute("DELETE FROM tasks WHERE tag=?",(tag,))
-                    self.log(db,t["name"]+" · ratio "+str(round(check[0]["ratio"],3)),"Removed")
+                    db.execute("DELETE FROM erase WHERE tag=?",(tag,))
+                    self.log(db,t["name"]+(" · delete files" if erase else " · files kept")+" · ratio "+str(round(check[0]["ratio"],3)),"Removed")
             self.failure = ""
 
     def run(self):
         while True:
+            try:
+                self.monitor()
+            except Exception:
+                self.monitor_error = "Check storage guard and autobrr access."
             try:
                 self.cleanup()
             except Exception:
