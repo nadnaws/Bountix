@@ -12,7 +12,7 @@ case "${1:-}" in
     echo "Usage: sudo bash install.sh [--fresh|--update|--uninstall|--reinstall] or bash install.sh --check"
     exit 0 ;;
 esac
-for file in index.html bountix.py torrentleech.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli setup.sh remove.py; do
+for file in index.html bountix.py torrentleech.py storage.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli setup.sh remove.py; do
   [[ -f "$file" ]] || { echo "Missing $file. Run the installer from a complete checkout." >&2; exit 1; }
 done
 if [[ $(id -u) != 0 || ! -d /run/systemd/system ]]; then
@@ -23,6 +23,33 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --fresh && $1 != --update && $1 != --unins
 /usr/bin/python3 -c 'import sys; assert sys.version_info >= (3,11)' || { echo 'Requires Python 3.11+'; exit 1; }
 exec 9>/run/bountix-install.lock
 flock -n 9 || { echo 'Another setup is running.'; exit 1; }
+# Only grant the dashboard access to managed downloads. Leave custom installs alone.
+prepare_downloads() {
+  local root=/var/lib/bountix-qb/Downloads
+  if [[ ! -f /etc/bountix/setup.json || ! -f /etc/systemd/system/bountix-qb.service ]]; then return; fi
+  if [[ -L $root || -L /var/lib/bountix-qb || ! -d $root || $(stat -c %U "$root") != bountix-qb ]]; then
+    echo 'Check ownership of the managed Downloads directory.' >&2
+    exit 1
+  fi
+  if ! command -v setfacl >/dev/null; then
+    apt-get update -qq
+    apt-get install --no-install-recommends -y -qq acl
+  fi
+  echo 'Enabling dashboard file management in Downloads…'
+  runuser -u bountix-qb -- find -P "$root" -xdev -type d -exec setfacl -P -m g:bountix-qb:rwx,d:g:bountix-qb:rwx {} +
+  runuser -u bountix-qb -- find -P "$root" -xdev -type f -links 1 -exec setfacl -P -m g:bountix-qb:r-- {} +
+  managed_files=1
+}
+managed_files=0
+enable_downloads() {
+  if (( managed_files )); then
+    local unit=/etc/systemd/system/bountix.service
+    if ! grep -q '^Environment=BOUNTIX_DOWNLOADS=' "$unit"; then
+      printf '\n[Service]\nSupplementaryGroups=bountix-qb\nReadWritePaths=/var/lib/bountix-qb/Downloads\nEnvironment=BOUNTIX_DOWNLOADS=/var/lib/bountix-qb/Downloads\n' >>"$unit"
+    fi
+  fi
+  systemctl daemon-reload
+}
 if [[ ${1:-} == --update ]]; then
   if [[ ! -s /etc/bountix/config.json || ! -f /etc/systemd/system/bountix.service ]] ||
      ! grep -Fxq 'ExecStart=/usr/bin/python3 -I -B /opt/bountix/bountix.py' /etc/systemd/system/bountix.service; then
@@ -32,17 +59,23 @@ if [[ ${1:-} == --update ]]; then
   /usr/bin/python3 -I -B -c 'import sys;sys.path.insert(0,".");import bountix'
   echo "Checking autobrr permissions for indexers and IRC…"
   /usr/bin/python3 -I -B provision.py upgrade-tracker
+  prepare_downloads
   backup=$(mktemp -d /opt/bountix/.previous.XXXXXXXX)
-  files=(index.html bountix.py torrentleech.py provision.py)
-  for file in "${files[@]}"; do cp -p "/opt/bountix/$file" "$backup/"; done
+  files=(index.html bountix.py torrentleech.py storage.py provision.py)
+  for file in "${files[@]}"; do
+    if [[ -f /opt/bountix/$file ]]; then cp -p "/opt/bountix/$file" "$backup/"; fi
+  done
+  cp -p /etc/systemd/system/bountix.service "$backup/.unit"
   trap 'rm -rf -- "$backup"' EXIT
-  if install -m 0644 "${files[@]}" /opt/bountix/ && systemctl restart bountix.service &&
+  if install -m 0644 "${files[@]}" /opt/bountix/ && enable_downloads && systemctl restart bountix.service &&
      sleep 2 && systemctl is-active --quiet bountix.service; then
     echo 'Dashboard updated. Refresh the browser and sign in again.'
     exit 0
   fi
   echo 'Dashboard update failed. Restoring previous version.' >&2
   cp -p "$backup/"* /opt/bountix/
+  cp -p "$backup/.unit" /etc/systemd/system/bountix.service
+  systemctl daemon-reload
   systemctl restart bountix.service
   exit 1
 fi
@@ -60,10 +93,11 @@ if [[ $# -eq 1 ]]; then
     exec bash bountix-cli status
   fi
   bash fresh.sh
+  prepare_downloads
 fi
 install -d -m 0755 /opt/bountix
 install -d -m 0700 /etc/bountix
-install -m 0644 index.html bountix.py torrentleech.py configure.py provision.py /opt/bountix/
+install -m 0644 index.html bountix.py torrentleech.py storage.py configure.py provision.py /opt/bountix/
 if [[ $# -eq 1 ]]; then
   /usr/bin/python3 -I -B provision.py upgrade-tracker
   install -m 0644 setup.sh /opt/bountix/
@@ -72,7 +106,7 @@ else
   BOUNTIX_CONFIG=/etc/bountix/config.json /usr/bin/python3 -I -c 'import sys;sys.path.insert(0,"/opt/bountix");import configure;configure.configure()'
 fi
 install -m 0644 bountix.service /etc/systemd/system/bountix.service
-systemctl daemon-reload
+enable_downloads
 systemctl enable bountix.service
 systemctl restart bountix.service
 origin=$(/usr/bin/python3 -I -c 'import json; print(json.load(open("/etc/bountix/config.json"))["origin"])')

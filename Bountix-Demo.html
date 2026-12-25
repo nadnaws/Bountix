@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light"><title>Bountix • Transfers • Light edition</title>
+<meta name="color-scheme" content="light"><title>Bountix</title>
 <style>
 :root{--ink:#191a18;--muted:#666963;--fog:#f4f5f2;--line:#e1e3de;--orange:#ff6028;--rust:#c63c08;--green:#00754d;--danger:#b62c23;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--side:232px}
 *{box-sizing:border-box}
@@ -158,91 +158,57 @@ dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18p
  .service .icon{padding:7px 0;justify-content:end;width:30px}
 }
 @media(max-width:360px){h1{font-size:26px}.tools .primary{font-size:12px;padding:0 9px}.tools{gap:3px}.tabs{gap:8px}.tabs button{font-size:11.5px}.chooser{margin:0}.num{font-size:19px}.levels{grid-template-columns:1fr 1fr auto}.num span{display:block}.meter{height:12px}.feed{padding:12px}.rssTop .edit{padding-inline:5px;gap:4px}.broadcast{width:30px;height:30px}.rssTitle h2{font-size:18px}}
-</style></head><body>
+:root{--purple:#8071bd;--sand:#c48a18;--surface:#fafbf9;--trace:#222520;--weak:#e9ebe6}
+#theme{margin-left:auto}#theme+#gear{margin-left:0}.service{gap:4px}
+@media(min-width:701px){aside{overflow:auto}.brand{margin-bottom:26px}nav button{height:40px}#sources{margin-top:15px;padding:16px 0}#storage{padding-block:16px}.service{flex-shrink:0}#sources{min-height:98px}}
+@media(min-width:701px) and (max-width:950px){.service{flex-direction:column}#theme{margin:auto}}
+@media(max-width:700px){nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}nav button,nav button.on{padding:0;font-size:10.5px;letter-spacing:-.02em}.service{gap:10px}#connection{font-size:0;gap:0}.entry .state{margin-left:65px}.entry .check{width:15px;height:15px}}
+.check{width:16px;height:16px;margin:0;flex:none;padding:0;cursor:pointer;accent-color:var(--orange)}
+#bulk:not(:empty){margin-top:12px}.toolbar,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 15px;font-size:13px}
+.toolbar{background:var(--fog);padding:9px 13px;border-radius:9px;margin:12px 0}.toolbar button{font-size:13px;padding:7px}.toolbar b{margin-right:auto}
+.review{max-height:30vh;overflow:auto;font-size:13px}.review p{padding:7px 0;border-bottom:1px solid var(--line)}
+.capacity{display:flex;height:17px;border-radius:4px;overflow:hidden;background:var(--weak);margin:22px 0 14px}.capacity i{display:block;border-right:2px solid var(--surface)}
+.legend{font-size:12px;color:var(--muted);gap:9px 20px}.legend b{font:12px var(--mono);color:var(--ink);margin-left:4px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.feed .warn{margin-top:16px}.feed .num{margin-top:6px}
+.path button:first-child{padding-left:0;justify-content:start;white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:16px}.path button:last-child{font-size:13px;flex:none;color:var(--muted)}
+.diskTabs{border-bottom:1px solid var(--line);margin:10px 0 14px}.diskrow,.daily{display:grid;align-items:center;gap:13px;grid-template-columns:20px minmax(0,1fr) auto 34px;padding:14px 5px;border-bottom:1px solid var(--line)}
+.diskrow .name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.folder{color:var(--rust)}.daily{grid-template-columns:1.2fr 1fr 1fr .65fr;font:13px var(--mono);text-align:right}.daily span:first-child{text-align:left}.daily.th{font-size:11px;margin-top:12px}
+.bars{height:135px;display:flex;gap:3px;align-items:end;margin:20px 0 12px;border-bottom:1px solid var(--line)}
+.bars div{height:100%;flex:1;display:flex;align-items:end;justify-content:center;gap:1px}.bars i{width:39%;max-width:20px;background:var(--orange);border-radius:2px 2px 0 0}.bars i+i{background:var(--green)}
+@media(max-width:700px){.daily{font-size:11px;padding:12px 0;gap:4px}.diskrow{gap:8px;padding:12px 0}.diskrow .cell{display:block;font-size:11px}.feed .edit{font-size:12px;padding:9px}.legend{gap:6px 12px}.bars{gap:1px}#actions{gap:0}#actions .icon{width:30px}.tabs{gap:12px}.toolbar{gap:4px}}
+@media(max-width:410px){.daily{font-size:10px}.tabs button{font-size:11px}.tabs{gap:9px}#actions .icon{width:27px;padding:3px}}
+html.dark{color-scheme:dark;--ink:#f2f4fa;--muted:#a3acbc;--line:#2b303b;--fog:#101319;--surface:#12161e;--weak:#242a34;--orange:#61dccf;--rust:#6ce6da;--green:#bca7ff;--danger:#ff969c;--purple:#77acfb;--sand:#efc277;--trace:#bca7ff;--raised:#1c222d;--hover:#222b36;--tint:#143834}
+.dark body{background:#07090c}.dark aside,.dark nav,.dark dialog,.dark .search,.dark .search:focus-within,.dark input,.dark select,.dark #monitor:not(:empty),.dark .feed{background:var(--surface);border-color:var(--line)}
+.dark :is(.service,#sources,.entry,.source i,.edit,.picks button,.actionGroup .transport){border-color:var(--line)}
+.dark :is(.measure,.axis,.target,.source,.source i,.actionGroup button,.tabs button,nav button,.chooser button,#actions .icon,kbd,.cell.zero,.source b,nav button b){color:var(--muted)}
+.dark :is(.edit,.content .edit,.source i,.actionGroup .transport,.chooser,.tabs b,.pressed,#sourceFilter button,.ruleMark,.eventMark,.track,.sheetHead .icon){background:var(--raised);color:var(--ink)}
+.dark :is(button,a):hover,.dark .entry:hover,.dark .entry:focus-within,.dark .source.on{background:var(--hover);color:var(--ink)}
+.dark :is(.brand svg,.broadcast,nav button.on svg,.tabs button.on,.source.on i,.cell.down){color:var(--orange)}
+.dark nav button.on,.dark .tabs button.on b,.dark .eventMark.good,.dark .source i.tl{background:var(--tint);color:var(--rust)}
+.dark .chooser .active,.dark .picks button.chosen,.dark .primary,.dark .switch[aria-checked=true]{background:var(--orange);color:#061816}.dark .primary:hover{background:#8deee4}
+.dark .cell.up{color:var(--green)}.dark .led:not(.fault){background:#61dccf}.dark .file>rect:first-of-type{fill:#27303d}.dark .file{color:#96b9ee!important}.dark .file[aria-label=Video]{color:var(--orange)!important}.dark .file[aria-label=Video] path{fill:#122222}
+.dark .danger,.dark .eventMark.bad,.dark .error,.dark #alerts:not(:empty),.dark .deleteChoice:has(:checked),.dark .deleteChoice:has(:checked) small{background:#361c24;color:var(--danger);border-color:#7c3b42}
+.dark .danger.destructive{color:#280b12;background:var(--danger)}.dark .warn{background:#332714;color:#ffda95}.dark input::placeholder{color:#929bae}.dark dialog::backdrop{background:#0009}.dark .drawerStorage .meter{--fog:var(--surface)}
+.dark .search:has(input:not(:placeholder-shown)){background:var(--surface)}
+.dark .meter{background:repeating-linear-gradient(90deg,transparent 0 calc(2.85714% - 2px),var(--surface) calc(2.85714% - 2px) 2.85714%),linear-gradient(to right,var(--orange) var(--n),var(--weak) var(--n))}
+.dark :focus-visible{outline-color:var(--orange)}.dark #toast,.dark .readout{background:#e8edf5;color:#151920}
+@media(max-width:700px){.dark nav button.on{background:none}}
+</style></head><body class="opening">
 <aside>
 <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 38" fill="currentColor"><path fill-rule="evenodd" d="M11 3h18c12 0 11 13 3 16 7 3 4 16-8 16H1L11 3Zm7 7-2 6h8c5 0 6-6 2-6Zm-4 12-2 6h9c5 0 7-6 2-6Z"/><path d="M2 3h6l-2 7H0Z"/></svg>Bountix</div>
-<nav aria-label="Main"><button title="Transfers" aria-label="Transfers" data-act="page" data-id="Transfers" class="on" aria-current="page"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-5-5M20 16H4l5 5"/></svg>Transfers<b>12</b></button><button title="Automation" aria-label="Automation" data-act="page" data-id="Automation" class="" ><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Automation</button><button title="Activity" aria-label="Activity" data-act="page" data-id="Activity" class="" ><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Activity</button></nav>
-<div id="sources"><div class="sectionLabel">Trackers</div><button class="source on" title="" data-act="source" data-id=""><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20"/></svg><span>All trackers</span><b>12</b></button><button class="source " title="Blender Studio" data-act="source" data-id="Blender Studio"><i class="">BS</i><span>Blender Studio</span><b>4</b></button><button class="source " title="TorrentLeech" data-act="source" data-id="TorrentLeech"><i class="tl">TL</i><span>TorrentLeech</span><b>2</b></button><button class="source " title="Arch Linux" data-act="source" data-id="Arch Linux"><i class="">AL</i><span>Arch Linux</span><b>1</b></button><button class="source " title="Debian" data-act="source" data-id="Debian"><i class="">D</i><span>Debian</span><b>1</b></button><button class="source " title="Document Foundation" data-act="source" data-id="Document Foundation"><i class="">DF</i><span>Document Foundation</span><b>1</b></button><button class="source" data-act="sources"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg>All 8 trackers</button></div>
-<div id="storage"><div class="spec"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-9h12l3 9v6H3zM3 13h18m-4 3h.1"/></svg>Storage<b>66%</b></div>
- <div class="meter" style="--n:66%"></div>
- <div class="small">688 GiB free of 2 TiB</div>
- <div class="totals"><div class="between">Downloaded<b>2.56 TiB</b></div><div class="between">Uploaded<b>8.76 TiB</b></div><div class="between">Share ratio<b>3.42</b></div></div></div>
-<div class="service"><span id="connection"><i class="led demo"></i>Demo mode</span><button data-act="settings" title="Settings" aria-label="Settings" id="gear" class="icon"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l1-2h4l1 2 2 1 2.4-.3 2 3.5-1.5 2v3.6l1.5 2-2 3.5L17 19l-2 1-1 2h-4l-1-2-2-1-2.4.3-2-3.5 1.5-2v-3.6l-1.5-2 2-3.5L7 5z M15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0"/></svg></button></div>
+<nav aria-label="Main"></nav>
+<div id="sources"></div>
+<div id="storage"></div>
+<div class="service"><span id="connection"></span><button id="theme" class="icon" data-act="theme" aria-label="Dark mode"></button><button data-act="settings" title="Settings" aria-label="Settings" id="gear" class="icon"></button></div>
 </aside>
-<main><noscript><p class="help" style="margin-bottom:15px">Static preview. Open the downloaded HTML file in a browser to use the controls.</p></noscript><div id="alerts" role="status"></div>
-<header><h1>Transfers</h1><div class="tools"><label class="search"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6"/></svg><input type="search" aria-label="Search transfers" autocomplete="off" placeholder="Search torrents" value=""><kbd>/</kbd></label><div id="add"><button class="primary" data-act="add"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add torrent</button></div></div></header>
-<div id="monitor"><div class="levels">
- <div><div class="measure"><svg class="orange" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19M5 7v12h12"/></svg>Download</div><div id="dn" class="num">28.6 <span>MiB/s</span></div></div>
- <div><div class="measure"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Upload</div><div id="ul" class="num">52.6 <span>MiB/s</span></div></div>
- <div class="rateTotal"><div class="measure"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 5h.1M12 19h.1"/></svg>Share ratio</div><div class="num" id="share">3.42</div></div>
- <div class="chooser" role="group" aria-label="Chart range"><button class="" data-act="period" data-id="1" aria-pressed="false">1m</button><button class="active" data-act="period" data-id="5" aria-pressed="true">5m</button><button class="" data-act="period" data-id="15" aria-pressed="false">15m</button><button class="" data-act="period" data-id="60" aria-pressed="false">1h</button></div>
- <select class="periodMenu" aria-label="Chart range"><option value="1" >1m</option><option value="5" selected>5m</option><option value="15" >15m</option><option value="60" >1h</option></select></div>
- <div class="plot"><svg viewBox="0 0 200 160" preserveAspectRatio="none" role="img" aria-label="Traffic history. Upload above the axis in black, download below in orange."><path d="M0 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><path d="M40 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><path d="M80 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><path d="M120 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><path d="M160 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><path d="M200 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><path d="M0 9h200" stroke="#e9ebe6" vector-effect="non-scaling-stroke"/><path d="M0 44h200" stroke="#e9ebe6" vector-effect="non-scaling-stroke"/><path d="M0 80h200" stroke="#c8ccc3" vector-effect="non-scaling-stroke"/><path d="M0 116h200" stroke="#e9ebe6" vector-effect="non-scaling-stroke"/><path d="M0 151h200" stroke="#e9ebe6" vector-effect="non-scaling-stroke"/><path fill="none" stroke="#ff612a" stroke-width=".64" d="M0.5 83v33.76M1.5 83v32.34M2.5 83v31.64M3.5 83v30.94M4.5 83v29.57M5.5 83v28.19M6.5 83v29.34M7.5 83v30.49M8.5 83v27.40M9.5 83v24.31M10.5 83v25.33M11.5 83v26.35M12.5 83v24.67M13.5 83v22.99M14.5 83v24.18M15.5 83v25.38M16.5 83v25.97M17.5 83v26.56M18.5 83v25.66M19.5 83v24.75M20.5 83v23.20M21.5 83v21.65M22.5 83v24.28M23.5 83v26.91M24.5 83v24.50M25.5 83v22.09M26.5 83v22.58M27.5 83v23.07M28.5 83v22.79M29.5 83v22.52M30.5 83v21.28M31.5 83v20.05M32.5 83v18.26M33.5 83v16.47M34.5 83v19.26M35.5 83v22.05M36.5 83v20.35M37.5 83v18.65M38.5 83v17.59M39.5 83v16.53M40.5 83v18.68M41.5 83v20.83M42.5 83v22.31M43.5 83v23.80M44.5 83v22.29M45.5 83v20.78M46.5 83v22.22M47.5 83v23.67M48.5 83v24.62M49.5 83v25.57M50.5 83v29.03M51.5 83v32.48M52.5 83v33.24M53.5 83v34.00M54.5 83v32.24M55.5 83v30.49M56.5 83v31.68M57.5 83v32.86M58.5 83v33.58M59.5 83v34.29M60.5 83v33.64M61.5 83v32.99M62.5 83v32.12M63.5 83v31.24M64.5 83v31.95M65.5 83v32.65M66.5 83v31.04M67.5 83v29.43M68.5 83v27.40M69.5 83v25.37M70.5 83v26.00M71.5 83v26.62M72.5 83v27.92M73.5 83v29.22M74.5 83v26.52M75.5 83v23.81M76.5 83v25.02M77.5 83v26.22M78.5 83v23.70M79.5 83v21.18M80.5 83v23.78M81.5 83v26.39M82.5 83v22.99M83.5 83v19.59M84.5 83v21.30M85.5 83v23.02M86.5 83v20.80M87.5 83v18.59M88.5 83v18.92M89.5 83v19.25M90.5 83v16.28M91.5 83v13.31M92.5 83v12.97M93.5 83v12.62M94.5 83v9.28M95.5 83v5.94M96.5 83v6.96M97.5 83v7.98M98.5 83v6.81M99.5 83v5.63M100.5 83v4.95M101.5 83v4.27M102.5 83v3.45M103.5 83v2.62M104.5 83v4.18M105.5 83v5.74M106.5 83v5.11M107.5 83v4.47M108.5 83v4.72M109.5 83v4.96M110.5 83v5.67M111.5 83v6.38M112.5 83v6.82M113.5 83v7.26M114.5 83v10.52M115.5 83v13.79M116.5 83v12.36M117.5 83v10.94M118.5 83v12.02M119.5 83v13.09M120.5 83v12.21M121.5 83v11.32M122.5 83v12.01M123.5 83v12.70M124.5 83v12.68M125.5 83v12.66M126.5 83v15.92M127.5 83v19.17M128.5 83v17.50M129.5 83v15.84M130.5 83v15.92M131.5 83v16.01M132.5 83v19.12M133.5 83v22.23M134.5 83v21.85M135.5 83v21.46M136.5 83v23.44M137.5 83v25.41M138.5 83v27.94M139.5 83v30.47M140.5 83v29.69M141.5 83v28.92M142.5 83v28.35M143.5 83v27.79M144.5 83v31.25M145.5 83v34.72M146.5 83v32.36M147.5 83v30.00M148.5 83v30.54M149.5 83v31.08M150.5 83v29.38M151.5 83v27.68M152.5 83v26.89M153.5 83v26.10M154.5 83v26.96M155.5 83v27.83M156.5 83v27.39M157.5 83v26.96M158.5 83v23.15M159.5 83v19.34M160.5 83v20.66M161.5 83v21.97M162.5 83v20.44M163.5 83v18.90M164.5 83v20.16M165.5 83v21.41M166.5 83v20.77M167.5 83v20.13M168.5 83v21.05M169.5 83v21.98M170.5 83v20.66M171.5 83v19.34M172.5 83v19.70M173.5 83v20.06M174.5 83v22.00M175.5 83v23.94M176.5 83v21.30M177.5 83v18.66M178.5 83v20.85M179.5 83v23.05M180.5 83v22.16M181.5 83v21.27M182.5 83v18.97M183.5 83v16.67M184.5 83v16.62M185.5 83v16.56M186.5 83v18.93M187.5 83v21.29M188.5 83v20.58M189.5 83v19.88M190.5 83v18.47M191.5 83v17.07M192.5 83v19.51M193.5 83v21.94M194.5 83v24.19M195.5 83v26.44M196.5 83v25.81M197.5 83v25.17M198.5 83v31.48M199.5 83v37.78"/><path fill="none" stroke="#222520" stroke-width=".64" d="M0.5 77v-55.48M1.5 77v-57.16M2.5 77v-56.77M3.5 77v-56.39M4.5 77v-55.71M5.5 77v-55.04M6.5 77v-57.28M7.5 77v-59.53M8.5 77v-59.86M9.5 77v-60.18M10.5 77v-58.35M11.5 77v-56.52M12.5 77v-55.01M13.5 77v-53.50M14.5 77v-57.88M15.5 77v-62.27M16.5 77v-61.36M17.5 77v-60.44M18.5 77v-60.91M19.5 77v-61.38M20.5 77v-62.71M21.5 77v-64.03M22.5 77v-65.02M23.5 77v-66.01M24.5 77v-67.15M25.5 77v-68.29M26.5 77v-65.26M27.5 77v-62.23M28.5 77v-54.94M29.5 77v-47.64M30.5 77v-45.63M31.5 77v-43.61M32.5 77v-42.55M33.5 77v-41.48M34.5 77v-39.30M35.5 77v-37.11M36.5 77v-30.48M37.5 77v-23.84M38.5 77v-24.70M39.5 77v-25.56M40.5 77v-25.79M41.5 77v-26.01M42.5 77v-26.58M43.5 77v-27.16M44.5 77v-25.31M45.5 77v-23.47M46.5 77v-19.89M47.5 77v-16.31M48.5 77v-13.67M49.5 77v-11.02M50.5 77v-11.15M51.5 77v-11.28M52.5 77v-8.48M53.5 77v-5.69M54.5 77v-7.28M55.5 77v-8.87M56.5 77v-8.46M57.5 77v-8.05M58.5 77v-6.54M59.5 77v-5.03M60.5 77v-5.80M61.5 77v-6.57M62.5 77v-10.11M63.5 77v-13.65M64.5 77v-20.82M65.5 77v-28.00M66.5 77v-28.43M67.5 77v-28.85M68.5 77v-32.89M69.5 77v-36.93M70.5 77v-40.20M71.5 77v-43.46M72.5 77v-43.98M73.5 77v-44.50M74.5 77v-39.52M75.5 77v-34.54M76.5 77v-36.59M77.5 77v-38.63M78.5 77v-42.97M79.5 77v-47.30M80.5 77v-48.20M81.5 77v-49.11M82.5 77v-45.40M83.5 77v-41.70M84.5 77v-43.71M85.5 77v-45.71M86.5 77v-48.14M87.5 77v-50.57M88.5 77v-53.32M89.5 77v-56.07M90.5 77v-56.79M91.5 77v-57.51M92.5 77v-54.30M93.5 77v-51.09M94.5 77v-50.20M95.5 77v-49.32M96.5 77v-47.06M97.5 77v-44.81M98.5 77v-47.42M99.5 77v-50.03M100.5 77v-43.54M101.5 77v-37.04M102.5 77v-38.68M103.5 77v-40.33M104.5 77v-38.15M105.5 77v-35.98M106.5 77v-37.28M107.5 77v-38.58M108.5 77v-41.79M109.5 77v-45.00M110.5 77v-46.76M111.5 77v-48.51M112.5 77v-50.48M113.5 77v-52.45M114.5 77v-49.86M115.5 77v-47.27M116.5 77v-49.07M117.5 77v-50.86M118.5 77v-51.06M119.5 77v-51.25M120.5 77v-53.14M121.5 77v-55.03M122.5 77v-49.10M123.5 77v-43.17M124.5 77v-49.08M125.5 77v-54.99M126.5 77v-55.01M127.5 77v-55.03M128.5 77v-55.06M129.5 77v-55.10M130.5 77v-59.25M131.5 77v-63.41M132.5 77v-64.74M133.5 77v-66.06M134.5 77v-65.95M135.5 77v-65.84M136.5 77v-66.40M137.5 77v-66.96M138.5 77v-66.84M139.5 77v-66.72M140.5 77v-60.44M141.5 77v-54.16M142.5 77v-53.44M143.5 77v-52.72M144.5 77v-46.64M145.5 77v-40.55M146.5 77v-42.48M147.5 77v-44.41M148.5 77v-38.23M149.5 77v-32.06M150.5 77v-32.64M151.5 77v-33.23M152.5 77v-32.10M153.5 77v-30.96M154.5 77v-31.23M155.5 77v-31.50M156.5 77v-27.11M157.5 77v-22.71M158.5 77v-21.48M159.5 77v-20.25M160.5 77v-22.85M161.5 77v-25.45M162.5 77v-19.21M163.5 77v-12.97M164.5 77v-14.14M165.5 77v-15.30M166.5 77v-9.74M167.5 77v-4.17M168.5 77v-4.17M169.5 77v-4.17M170.5 77v-4.17M171.5 77v-4.17M172.5 77v-4.17M173.5 77v-4.17M174.5 77v-4.61M175.5 77v-5.04M176.5 77v-12.61M177.5 77v-20.17M178.5 77v-20.95M179.5 77v-21.72M180.5 77v-20.86M181.5 77v-20.00M182.5 77v-26.42M183.5 77v-32.84M184.5 77v-30.79M185.5 77v-28.75M186.5 77v-34.02M187.5 77v-39.30M188.5 77v-38.06M189.5 77v-36.81M190.5 77v-36.00M191.5 77v-35.19M192.5 77v-38.95M193.5 77v-42.71M194.5 77v-42.86M195.5 77v-43.01M196.5 77v-43.90M197.5 77v-44.79M198.5 77v-57.14M199.5 77v-69.48"/></svg><div class="cursor" hidden><div class="readout"></div></div></div><div class="axis"><span>5m</span><span>4m</span><span>3m</span><span>2m</span><span>1m</span><span>Now</span></div></div>
+<main><div id="alerts" role="status"></div>
+<header><h1></h1><div class="tools"><label class="search"></label><div id="add"></div></div></header>
+<div id="monitor"></div>
 <div id="rss"></div>
 <div id="sourceFilter"></div>
 <div id="sectionTitle"></div>
-<div class="utility"><div class="tabs"><button data-act="tab" data-id="All" aria-pressed="true" class="on">All<b class="tabCount">12</b></button><button data-act="tab" data-id="Downloading" aria-pressed="false" class="">Downloading<b class="tabCount">2</b></button><button data-act="tab" data-id="Seeding" aria-pressed="false" class="">Seeding<b class="tabCount">8</b></button><button data-act="tab" data-id="Paused" aria-pressed="false" class="">Paused<b class="tabCount">2</b></button></div><div id="actions"><button class="icon mobileOnly" title="Trackers" aria-label="Filter by tracker" data-act="sources"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h5m4 0h9M3 18h9m4 0h5M8 4h4v4H8zM12 16h4v4h-4z"/></svg></button><button class="icon " title="Sort transfers" aria-label="Sort transfers" data-act="sorting"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11M3 12h8M3 18h5M18 5v14l-4-4m4 4 4-4"/></svg></button><button class="icon density " aria-label="Compact rows" aria-pressed="false" title="Compact rows" data-act="density"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M3 10h18M3 15h18M3 20h18"/></svg></button></div></div>
-<div id="listing"><div class="grid torrentRow th"><button class="" data-act="sort" data-id="name">Torrent</button><button class="" data-act="sort" data-id="state">Status</button><button class="sizeCell" data-act="sort" data-id="size">Size</button><button class="downloadCell" data-act="sort" data-id="down">Down</button><button class="uploadCell" data-act="sort" data-id="up">Up</button><button class="ratioCell" data-act="sort" data-id="ratio">Ratio</button><span></span></div><div class="grid torrentRow entry" data-act="torrent" data-id="1">
- <div class="flex"><svg class="file" role="img" aria-label="Video" viewBox="0 0 36 36" style="color:#df4e17"><title>Video</title><rect width="36" height="36" rx="9" fill="#ffede4"/><rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/></svg><div class="copy"><button class="name" title="Sintel.2010.4K.Open.Movie.DCP" data-act="torrent" data-id="1">Sintel.2010.4K.Open.Movie.DCP</button><div class="sub">TorrentLeech<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M6 19a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>Freeleech</div></div></div>
- <div class="state"><div class="stateLabel down" title="Downloading"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19M5 7v12h12"/></svg><span class="pc" aria-label="Downloading 68 percent">68%</span></div><div class="track "><i style="width:68%"></i></div><span class="inlineSpeed">21.6 GiB · ↓ 18.4 MiB/s</span></div><div class="cell sizeCell">21.6 GiB</div>
- <div class="cell downloadCell down">18.4 MiB/s</div><div class="cell uploadCell up">3.2 MiB/s</div>
- <div class="cell ratioCell">0.13<div class="target">of 2.00</div></div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Sintel.2010.4K.Open.Movie.DCP" data-act="pause" data-id="1"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="1" aria-label="Details for Sintel.2010.4K.Open.Movie.DCP" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="2">
- <div class="flex"><svg class="file" role="img" aria-label="Disc image" viewBox="0 0 36 36" style="color:#42609c"><title>Disc image</title><rect width="36" height="36" rx="9" fill="#e8eef9"/><path transform="translate(6 6)" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.5 10A6 6 0 0 1 10 6.5M14 17.5a6 6 0 0 0 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="ubuntu-24.04.3-desktop-amd64.iso" data-act="torrent" data-id="2">ubuntu-24.04.3-desktop-amd64.iso</button><div class="sub">Ubuntu<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Linux releases</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">5.93 GiB · ↑ 21.3 MiB/s</span></div><div class="cell sizeCell">5.93 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell up">21.3 MiB/s</div>
- <div class="cell ratioCell">4.86</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause ubuntu-24.04.3-desktop-amd64.iso" data-act="pause" data-id="2"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="2" aria-label="Details for ubuntu-24.04.3-desktop-amd64.iso" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="3">
- <div class="flex"><svg class="file" role="img" aria-label="Video" viewBox="0 0 36 36" style="color:#df4e17"><title>Video</title><rect width="36" height="36" rx="9" fill="#ffede4"/><rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/></svg><div class="copy"><button class="name" title="Cosmos Laundromat • Open Movie • 2160p" data-act="torrent" data-id="3">Cosmos Laundromat • Open Movie • 2160p</button><div class="sub">Blender Studio<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Open films</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">8.15 GiB · ↑ 12.7 MiB/s</span></div><div class="cell sizeCell">8.15 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell up">12.7 MiB/s</div>
- <div class="cell ratioCell">3.28</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Cosmos Laundromat • Open Movie • 2160p" data-act="pause" data-id="3"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="3" aria-label="Details for Cosmos Laundromat • Open Movie • 2160p" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="4">
- <div class="flex"><svg class="file" role="img" aria-label="Disc image" viewBox="0 0 36 36" style="color:#42609c"><title>Disc image</title><rect width="36" height="36" rx="9" fill="#e8eef9"/><path transform="translate(6 6)" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.5 10A6 6 0 0 1 10 6.5M14 17.5a6 6 0 0 0 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="Debian 13 • amd64 • DVD 1.iso" data-act="torrent" data-id="4">Debian 13 • amd64 • DVD 1.iso</button><div class="sub">Debian<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Linux releases</div></div></div>
- <div class="state"><div class="stateLabel down" title="Downloading"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19M5 7v12h12"/></svg><span class="pc" aria-label="Downloading 32 percent">32%</span></div><div class="track "><i style="width:32%"></i></div><span class="inlineSpeed">3.76 GiB · ↓ 10.2 MiB/s</span></div><div class="cell sizeCell">3.76 GiB</div>
- <div class="cell downloadCell down">10.2 MiB/s</div><div class="cell uploadCell up">1.6 MiB/s</div>
- <div class="cell ratioCell">0.24</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Debian 13 • amd64 • DVD 1.iso" data-act="pause" data-id="4"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="4" aria-label="Details for Debian 13 • amd64 • DVD 1.iso" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="5">
- <div class="flex"><svg class="file" role="img" aria-label="Video" viewBox="0 0 36 36" style="color:#df4e17"><title>Video</title><rect width="36" height="36" rx="9" fill="#ffede4"/><rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/></svg><div class="copy"><button class="name" title="Tears of Steel • Open Movie • 4K" data-act="torrent" data-id="5">Tears of Steel • Open Movie • 4K</button><div class="sub">TorrentLeech<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M6 19a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg>Freeleech</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">12.8 GiB · ↑ 7.4 MiB/s</span></div><div class="cell sizeCell">12.8 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell up">7.4 MiB/s</div>
- <div class="cell ratioCell">2.18<div class="target">of 3.00</div></div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Tears of Steel • Open Movie • 4K" data-act="pause" data-id="5"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="5" aria-label="Details for Tears of Steel • Open Movie • 4K" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="6">
- <div class="flex"><svg class="file" role="img" aria-label="Audio" viewBox="0 0 36 36" style="color:#137354"><title>Audio</title><rect width="36" height="36" rx="9" fill="#e1f3e9"/><path transform="translate(6 6)" d="M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="The Free Music Archive • Live Sessions FLAC" data-act="torrent" data-id="6">The Free Music Archive • Live Sessions FLAC</button><div class="sub">Internet Archive<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Audio archives</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">3.72 GiB · ↑ 3.6 MiB/s</span></div><div class="cell sizeCell">3.72 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell up">3.6 MiB/s</div>
- <div class="cell ratioCell">5.92</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause The Free Music Archive • Live Sessions FLAC" data-act="pause" data-id="6"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="6" aria-label="Details for The Free Music Archive • Live Sessions FLAC" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="7">
- <div class="flex"><svg class="file" role="img" aria-label="Disc image" viewBox="0 0 36 36" style="color:#42609c"><title>Disc image</title><rect width="36" height="36" rx="9" fill="#e8eef9"/><path transform="translate(6 6)" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.5 10A6 6 0 0 1 10 6.5M14 17.5a6 6 0 0 0 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="Arch Linux x86_64.iso" data-act="torrent" data-id="7">Arch Linux x86_64.iso</button><div class="sub">Arch Linux<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Linux releases</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">1.35 GiB · ↑ 2.8 MiB/s</span></div><div class="cell sizeCell">1.35 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell up">2.8 MiB/s</div>
- <div class="cell ratioCell">1.65</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Arch Linux x86_64.iso" data-act="pause" data-id="7"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="7" aria-label="Details for Arch Linux x86_64.iso" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="8">
- <div class="flex"><svg class="file" role="img" aria-label="Video" viewBox="0 0 36 36" style="color:#df4e17"><title>Video</title><rect width="36" height="36" rx="9" fill="#ffede4"/><rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/></svg><div class="copy"><button class="name" title="Big Buck Bunny • Open Movie • 1080p" data-act="torrent" data-id="8">Big Buck Bunny • Open Movie • 1080p</button><div class="sub">Blender Studio<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Open films</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">1.1 GiB</span></div><div class="cell sizeCell">1.1 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell zero">—</div>
- <div class="cell ratioCell">2.98</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Big Buck Bunny • Open Movie • 1080p" data-act="pause" data-id="8"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="8" aria-label="Details for Big Buck Bunny • Open Movie • 1080p" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="9">
- <div class="flex"><svg class="file" role="img" aria-label="Disc image" viewBox="0 0 36 36" style="color:#42609c"><title>Disc image</title><rect width="36" height="36" rx="9" fill="#e8eef9"/><path transform="translate(6 6)" d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.5 10A6 6 0 0 1 10 6.5M14 17.5a6 6 0 0 0 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="Fedora Workstation Live x86_64.iso" data-act="torrent" data-id="9">Fedora Workstation Live x86_64.iso</button><div class="sub">Fedora<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Linux releases</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">2.5 GiB</span></div><div class="cell sizeCell">2.5 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell zero">—</div>
- <div class="cell ratioCell">1.32</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Fedora Workstation Live x86_64.iso" data-act="pause" data-id="9"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="9" aria-label="Details for Fedora Workstation Live x86_64.iso" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="10">
- <div class="flex"><svg class="file" role="img" aria-label="Archive" viewBox="0 0 36 36" style="color:#995807"><title>Archive</title><rect width="36" height="36" rx="9" fill="#fff0d5"/><path transform="translate(6 6)" d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="Blender 4.5 • Demo scenes.zip" data-act="torrent" data-id="10">Blender 4.5 • Demo scenes.zip</button><div class="sub">Blender Studio<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Blender projects</div></div></div>
- <div class="state"><div class="stateLabel muted" title="Paused"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>Paused</div><span class="inlineSpeed">13.6 GiB</span></div><div class="cell sizeCell">13.6 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell zero">—</div>
- <div class="cell ratioCell">1.08</div>
- <div class="actionGroup"><button class="transport" title="Resume" aria-label="Resume Blender 4.5 • Demo scenes.zip" data-act="resume" data-id="10"><svg class="play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16l13-8z"/></svg></button><button class="more" data-act="torrent" data-id="10" aria-label="Details for Blender 4.5 • Demo scenes.zip" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="11">
- <div class="flex"><svg class="file" role="img" aria-label="Video" viewBox="0 0 36 36" style="color:#df4e17"><title>Video</title><rect width="36" height="36" rx="9" fill="#ffede4"/><rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/></svg><div class="copy"><button class="name" title="Spring • Open Movie • 4K" data-act="torrent" data-id="11">Spring • Open Movie • 4K</button><div class="sub">Blender Studio<svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2"/></svg>Open films</div></div></div>
- <div class="state"><div class="stateLabel up" title="Seeding"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5H7m12 0v12"/></svg>Seeding</div><span class="inlineSpeed">9.8 GiB</span></div><div class="cell sizeCell">9.8 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell zero">—</div>
- <div class="cell ratioCell">6.79</div>
- <div class="actionGroup"><button class="transport" title="Pause" aria-label="Pause Spring • Open Movie • 4K" data-act="pause" data-id="11"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg></button><button class="more" data-act="torrent" data-id="11" aria-label="Details for Spring • Open Movie • 4K" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div><div class="grid torrentRow entry" data-act="torrent" data-id="12">
- <div class="flex"><svg class="file" role="img" aria-label="Archive" viewBox="0 0 36 36" style="color:#995807"><title>Archive</title><rect width="36" height="36" rx="9" fill="#fff0d5"/><path transform="translate(6 6)" d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="copy"><button class="name" title="LibreOffice • Offline packages.zip" data-act="torrent" data-id="12">LibreOffice • Offline packages.zip</button><div class="sub">Document Foundation</div></div></div>
- <div class="state"><div class="stateLabel muted" title="Paused"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>Paused</div><div class="track paused"><i style="width:46%"></i></div><span class="inlineSpeed">1.13 GiB</span></div><div class="cell sizeCell">1.13 GiB</div>
- <div class="cell downloadCell zero">—</div><div class="cell uploadCell zero">—</div>
- <div class="cell ratioCell">0.42</div>
- <div class="actionGroup"><button class="transport" title="Resume" aria-label="Resume LibreOffice • Offline packages.zip" data-act="resume" data-id="12"><svg class="play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16l13-8z"/></svg></button><button class="more" data-act="torrent" data-id="12" aria-label="Details for LibreOffice • Offline packages.zip" title="Details and actions"><svg class="" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button></div></div></div><footer><div class="foot"><span>12 of 12 transfers</span></div></footer></main>
+<div class="utility"><div class="tabs"></div><div id="actions"></div></div>
+<div id="bulk"></div><div id="listing"></div><footer></footer></main>
 <dialog aria-labelledby="sheetTitle"></dialog><div id="toast" role="status" hidden></div>
 <script>const demo=true;
 function sample(){
@@ -268,6 +234,7 @@ function sample(){
  releases.splice(2,0,{name:'Blender • Source assets.zip',filter:'Blender projects',tracker:'Blender Studio',time:new Date(Date.now()-22110000).toISOString(),status:'Rejected'});
  return {torrents,filters,releases,rss,clients:[{id:1,name:'qBittorrent'}],free:688*G,total:2048*G,uploaded:8.76*1024*G,downloaded:2.56*1024*G,errors:[],links:{},qb:true,auto:true};
 }
+
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={rss:'M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M6 19a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
  transfer:'M7 20V4m-5 5 5-5 5 5m5-5v16m-5-5 5 5 5-5',
@@ -291,7 +258,7 @@ function age(t){return t>=86400?Math.floor(t/86400)+'d '+Math.floor(t%86400/3600
 function ratio(n){return n>=0&&n!=null?(n>=9999?'∞':Number(n).toFixed(2)):'—'}
 const sum=(a,k)=>a.reduce((v,t)=>v+Number(t[k]||0),0),dialog=$('dialog');
 let data=demo?sample():null,view='Transfers',tab='All',query='',sort='',dir=-1,period=5,samples=[],toastID,busy=false,revision=0;
-const pages={Transfers:'transfer',Automation:'auto',Activity:'activity'};
+const pages={Transfers:'transfer',Automation:'auto',Storage:'drive',History:'history',Activity:'activity'};
 function msg(s){
  const e=dialog.open?$('.error'):$('#toast');e.hidden=false;e.textContent=s;
  if(!dialog.open){clearTimeout(toastID);toastID=setTimeout(()=>e.hidden=true,3600)}
@@ -332,9 +299,12 @@ function renderPage(){
  document.title='Bountix • '+view;
  $('h1').textContent=view;
  $('#gear').innerHTML=icon('gear');
- $('#add').innerHTML=view==='Activity'?'':`<button class="primary" data-act="${view==='Transfers'?'add':'new'}">${icon('add')}${view==='Transfers'?'Add torrent':'New filter'}</button>`;
- $('.search').innerHTML=icon('search')+'<input type="search" aria-label="Search '+view.toLowerCase()+'" autocomplete="off" placeholder="Search '+(view==='Transfers'?'torrents':view==='Automation'?'filters':'activity')+'" value="'+esc(query)+'"><kbd>/</kbd>';
- $('.search input').oninput=e=>{query=e.target.value;visibleCount=100;listing()};
+ $('.search').hidden=view==='History';
+ $('.utility').hidden=isSpecial();
+ replaceIfChanged('#bulk','');
+ $('#add').innerHTML=isSpecial()?'<button class="edit" data-act="refresh">Refresh</button>':view==='Activity'?'':`<button class="primary" data-act="${view==='Transfers'?'add':'new'}">${icon('add')}${view==='Transfers'?'Add torrent':'New filter'}</button>`;
+ $('.search').innerHTML=icon('search')+'<input type="search" aria-label="Search '+view.toLowerCase()+'" autocomplete="off" placeholder="Search '+(view==='Transfers'?'torrents':view==='Automation'?'filters':view==='Storage'?'files':'activity')+'" value="'+esc(query)+'"><kbd>/</kbd>';
+ $('.search input').oninput=e=>{query=e.target.value;marked.clear();visibleCount=100;listing()};
  $('#monitor').innerHTML=view!=='Transfers'?'':`<div class="levels">
  <div><div class="measure">${icon('arrowDown','orange')}Download</div><div id="dn" class="num"></div></div>
  <div><div class="measure">${icon('arrowUp')}Upload</div><div id="ul" class="num"></div></div>
@@ -386,9 +356,9 @@ function draw(){
  replaceIfChanged('.chooser',periods.map(n=>`<button class="${period===n?'active':''}" data-act="period" data-id="${n}" aria-pressed="${n===period}">${duration(n)}</button>`).join(''));
  const plot=$('.plot'),cols=Math.max(58,Math.min(320,Math.floor((plot.clientWidth||900)/4.5)));
  const high=1.065*Math.max(1,...points.flatMap(p=>p.slice(1)));
- let svg='<svg viewBox="0 0 '+cols+' 160" preserveAspectRatio="none" role="img" aria-label="Traffic history. Upload above the axis in black, download below in orange.">';
- for(let i=0;i<=5;i++)svg+='<path d="M'+(i*cols/5)+' 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
- for(let y of [9,44,80,116,151])svg+='<path d="M0 '+y+'h'+cols+'" stroke="'+(y===80?'#c8ccc3':'#e9ebe6')+'" vector-effect="non-scaling-stroke"/>';
+ let svg='<svg viewBox="0 0 '+cols+' 160" preserveAspectRatio="none" role="img" aria-label="Traffic history. Upload above the axis, download below.">';
+ for(let i=0;i<=5;i++)svg+='<path d="M'+(i*cols/5)+' 0v160" stroke="var(--line)" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
+ for(let y of [9,44,80,116,151])svg+='<path d="M0 '+y+'h'+cols+'" stroke="'+(y===80?'var(--line)':'var(--weak)')+'" vector-effect="non-scaling-stroke"/>';
  let lines=['','',''],index=0;
  for(let i=0;i<cols;i++){
  const at=now-span+(i+1)*span/cols;
@@ -400,7 +370,7 @@ function draw(){
  const v=(a[j]+(b[j]-a[j])*k)/high;
  if(v>0)lines[j]+='M'+(i+.5)+' '+(j===1?83:77)+'v'+((j===1?1:-1)*Math.max(v*74,1)).toFixed(2)
  }}
- for(let j of [1,2])svg+='<path fill="none" stroke="'+(j===1?'#ff612a':'#222520')+'" stroke-width=".64" d="'+lines[j]+'"/>';
+ for(let j of [1,2])svg+='<path fill="none" stroke="'+(j===1?'var(--orange)':'var(--trace)')+'" stroke-width=".64" d="'+lines[j]+'"/>';
  plot.innerHTML=svg+'</svg><div class="cursor" hidden><div class="readout"></div></div>';
  $('.axis').innerHTML=[5,4,3,2,1,0].map(i=>'<span>'+(i===0?'Now':period===1?i*12+'s':i*period/5+'m')+'</span>').join('');
  plot.onpointermove=e=>{if(!points.length)return;const r=plot.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,tm=now+(x-1)*span;
@@ -448,7 +418,7 @@ function transferRow(t){
  const paused=t.state==='Paused',label=paused?'Resume':'Pause',id=esc(t.hash),name=esc(t.name);
  const auto=t.cleanup?.enabled;
  return `<div class="grid torrentRow entry" data-act="torrent" data-id="${id}">
- <div class="flex">${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="torrent" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Freeleech':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
+ <div class="flex"><input type="checkbox" class="check" data-act="pickRow" data-id="${id}" aria-label="Select ${name}" ${chosen.has(t.hash)?'checked':''}>${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="torrent" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Freeleech':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
  ${state(t)}<div class="cell sizeCell">${bytes(t.size)}</div>
  ${['down','up'].map(k=>'<div class="cell '+(k==='down'?'downloadCell ':'uploadCell ')+(t[k]?k:'zero')+'">'+(t[k]?bytes(t[k],true):'—')+'</div>').join('')}
  <div class="cell ratioCell">${ratio(t.ratio)}${auto?'<div class="target">of '+ratio(t.cleanup.target)+'</div>':''}</div>
@@ -468,6 +438,7 @@ const pairs=rows=>rows.map(([k,v])=>'<div class="between"><span class="muted">'+
 const native=key=>data.links[key]?`<a target="_blank" rel="noopener noreferrer" href="${esc(data.links[key])}">${key==='qb'?'qBittorrent':'autobrr'}${icon('external')}</a>`:'';
 const columns=[['Torrent','name',''],['Status','state',''],['Size','size','sizeCell'],['Down','down','downloadCell'],['Up','up','uploadCell'],['Ratio','ratio','ratioCell']];
 function listing(){
+ if(isSpecial())return panelListing();
  const transfer=view==='Transfers',auto=view==='Automation';
  const items=transfer?data.torrents:auto?data.filters:data.releases;
  const labels=transfer?['All','Downloading','Seeding','Paused']:auto?['All','Enabled','Disabled']:['All','Approved','Rejected','Removed','Error'];
@@ -477,10 +448,11 @@ function listing(){
  if(transfer&&sort)rows.sort((a,b)=>dir*(typeof a[sort]==='number'?a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]))));
  replaceIfChanged('#sourceFilter',transfer&&(tracker||query)?'<button data-act="clear"><span class="clip">'+esc([tracker,query].filter(Boolean).join(' · '))+'</span>'+icon('close')+'</button>':'');
  replaceIfChanged('.tabs',labels.map(l=>`<button data-act="tab" data-id="${l}" aria-pressed="${l===tab}" class="${l===tab?'on':''}">${l}<b class="tabCount">${shown.filter(t=>match(t,l)).length}</b></button>`).join(''));
- replaceIfChanged('#actions',transfer?`<button class="icon mobileOnly" title="Trackers" aria-label="Filter by tracker" data-act="sources">${icon('sliders')}</button><button class="icon ${sort?'pressed':''}" title="Sort transfers" aria-label="Sort transfers" data-act="sorting">${icon('sort')}</button><button class="icon density ${dense?'pressed':''}" aria-label="Compact rows" aria-pressed="${dense}" title="${dense?'Comfortable':'Compact'} rows" data-act="density">${icon(dense?'expand':'compact')}</button>`:'');
+ replaceIfChanged('#actions',transfer?`<button class="icon" data-act="speed" title="Global speed limits" aria-label="Global speed limits">${icon('gauge')}</button><button class="icon mobileOnly" title="Trackers" aria-label="Filter by tracker" data-act="sources">${icon('sliders')}</button><button class="icon ${sort?'pressed':''}" title="Sort transfers" aria-label="Sort transfers" data-act="sorting">${icon('sort')}</button><button class="icon density ${dense?'pressed':''}" aria-label="Compact rows" aria-pressed="${dense}" title="${dense?'Comfortable':'Compact'} rows" data-act="density">${icon(dense?'expand':'compact')}</button>`:'');
  const focus=document.activeElement,old=focus?.closest('#listing')?[focus.dataset.act,focus.dataset.id]:null;
  const list=$('#listing');list.className=dense&&transfer?'dense':'';
  const subset=rows.slice(0,visibleCount);
+ if(transfer)bulkBar(rows);
  const offline=!demo&&(transfer?!data.qb:auto?!data.auto:!data.releases.length&&data.errors.some(s=>s.includes('releases')));
  let html='';
  if(offline)html='<div class="blank"><b>Waiting for '+(transfer?'qBittorrent':'autobrr')+'</b>Check service access in Settings. Bountix will retry automatically.</div>';
@@ -501,10 +473,10 @@ function listing(){
 }
 function rssPanel(){
  const r=data.rss||{},count=data.torrents.filter(t=>t.cleanup).length;
- const state=r.problem?'Check autobrr':r.live?'IRC connected':r.enabled?'Waiting for IRC':r.configured?'Paused':'Set up IRC';
+ const state=r.held?'Storage guard':r.problem?'Check autobrr':r.live?'IRC connected':r.enabled?'Waiting for IRC':r.configured?'Paused':'Set up IRC';
  const signal='<svg class="broadcast" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="21" r="3" fill="currentColor"/><path d="M17 14a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14M11 8a18 18 0 0 0 0 26m26 0a18 18 0 0 0 0-26M24 24v16m-6 0h12"/></svg>';
  replaceIfChanged('#rss',view!=='Automation'?'':`<div class="feed"><div class="rssTop"><div class="flex">${signal}<div class="rssTitle"><h2>TorrentLeech</h2><div class="run ${r.live?'':'off'}">${r.live?'<i class="led"></i>':''}${state}</div></div></div><button data-act="rss" class="${r.configured?'edit':'primary'}">${r.configured?'Edit rule':'Set up'}${icon('next')}</button></div>
- <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>Freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>Torrent only, keep files</b></div></div>
+ <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>Freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>${r.deleteFiles?'Torrent and files':'Torrent only, keep files'}</b></div></div>
  <div class="rail"><p class="help">${esc(r.note||'Connect autobrr to receive live announcements.')}</p>${r.configured||count?'<button class="down" data-act="managed">'+count+' managed '+icon('arrowUp')+'</button>':''}</div></div>`)
 }
 function modal(title,body,submit){
@@ -512,15 +484,22 @@ function modal(title,body,submit){
  dialog.innerHTML='<div class="kicker">'+esc(kicker)+'</div><div class="between sheetHead"><h2 id="sheetTitle">'+esc(title)+'</h2><button class="icon" aria-label="Close" data-act="close">'+icon('close')+'</button></div>'+(submit?'<form>':'<div class="content">')+body+'<div class="error" role="alert"></div>'+(submit?'</form>':'</div>');
  if(submit)$('dialog form').onsubmit=e=>{e.preventDefault();submit(new FormData(e.target)).catch(err=>msg(err.message))};
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+ if(title==='Seeding target'){
+ const field=$('dialog [name=enabled]'),choice=$('dialog .deleteChoice');
+ field.onchange=()=>choice.hidden=field.value==='0';field.onchange()
+ }
  const input=$('dialog input[name="target"]');
  if(input){input.oninput=()=>{for(const el of dialog.querySelectorAll('[data-act="pick"]'))el.classList.toggle('chosen',+el.dataset.id===+input.value)};input.oninput()}
 }
 
 function simulate(op,p){
  let t=data.torrents.find(t=>t.hash===p.hash),f=data.filters.find(f=>f.id===p.id);
+ if(op==='speed')Object.assign(t||data,{upLimit:p.upLimit,downLimit:p.downLimit});
+ if(op==='guard'){data.rss.reserve=p.reserve;data.rss.held=!!(data.rss.enabled&&p.reserve*2**30>data.free)}
+ if(op==='bulk')for(const item of p.items){if(p.action==='target')Object.assign(data.torrents.find(x=>x.hash===item.hash).cleanup,{enabled:true,target:p.target,hours:p.hours});else simulate(p.action,{...item,deleteFiles:p.deleteFiles})}
  if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
  if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
- if(op==='remove'){if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
+ if(op==='remove'){if(previewFiles){if(p.deleteFiles)previewFiles=previewFiles.filter(f=>f.path!=='Transfers/'+t.name);else for(const f of previewFiles)if(f.path==='Transfers/'+t.name)f.state='Leftovers'}if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
  if(op==='torrentleech'){data.rss={...data.rss,...p,configured:true,live:p.enabled,note:p.enabled?'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.':'Downloads paused. Existing seeding targets still apply.'}}
  if(op==='cleanup')t.cleanup={...t.cleanup,...p};
  if(op==='toggle')f.enabled=p.enabled;
@@ -534,26 +513,33 @@ async function mutate(op,p,notice){
  busy=true;revision++;
  try{
  if(demo)simulate(op,p);else await request(op,p);
+ if(op==='bulk')chosen.clear();
  dialog.close();msg((demo?'Demo · ':'')+notice);
  if(demo){record();render()}else await refresh(true)
  }catch(e){msg(e.message)}finally{busy=false}
 }
+const eraseChoice=v=>`<label class="deleteChoice"><input name="erase" type="checkbox" ${v.deleteFiles?'checked':''}>Delete files at target<small>Deletes downloaded files permanently when the ratio and seed time are reached.</small></label>`;
 const targetFields=(v)=>`<div class="picks">${[1,1.5,2,3].map(n=>'<button type="button" data-act="pick" data-id="'+n+'">'+n.toFixed(1)+'×</button>').join('')}</div><div class="thresholds"><label>Remove at ratio<input aria-label="Remove at ratio" name="target" type="number" required min="0.01" max="9998" step="0.01" placeholder="e.g. 2.00" value="${v.target??''}"></label><label>Minimum seed hours<input aria-label="Minimum seed hours" name="hours" type="number" required min="0" max="87600" step="0.01" value="${v.hours||0}"></label></div>`;
 const describe=v=>'Ratio '+ratio(v.target)+(v.hours?' + '+v.hours+'h':'');
 function editRule(){
- const r=data.rss, setup=!r.fid&&!demo;
+ const r=data.rss,smart=r.smart||{}, setup=!r.fid&&!demo;
  modal('TorrentLeech IRC',`
  ${demo?'<p class="help">Demo only. No tracker connection.</p>':''}
  ${setup&&!r.hasIndexer?'<label>RSS key<input type="password" autocomplete="new-password" name="key" maxlength="120" required placeholder="Your 20-character key"></label><p class="help">autobrr uses this key to fetch .torrent files. Use a fresh key if you previously shared yours.</p>':''}
  ${setup&&!r.hasNetwork?'<label>IRC bot nickname<input name="nick" required minlength="2" maxlength="30" autocomplete="off" placeholder="username_bot"></label>':''}
  ${setup&&r.hasIndexer?'<p class="help">Using your existing TorrentLeech IRC indexer. Manage its key in autobrr.</p>':''}
  ${setup?`<label>Download client<select name="client" required>${data.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')||'<option value="">Connect qBittorrent in autobrr first</option>'}</select></label>`:''}
- <label>New freeleech announcements<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled?'selected':''}>Add automatically</option></select></label>
- ${targetFields(r)}
+ <label>New freeleech announcements<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled||r.held?'selected':''}>Add automatically</option></select></label>
+ <h3>Smart freeleech</h3>
+ <div class="thresholds">${['min','max'].map(k=>`<label>${k==='min'?'Minimum':'Maximum'} · MB<input type="number" min="0" max="100000000" name="${k}MB" value="${smart[k+'MB']||''}" placeholder="Any size"></label>`).join('')}</div>
+ <label>Categories<input name="categories" placeholder="All categories" value="${esc(smart.categories||'')}" maxlength="300"></label>
+ <label>Daily download limit<input name="daily" type="number" min="0" max="10000" value="${smart.daily||''}" placeholder="Unlimited"></label>
+ <p class="help">Use tracker category names separated by commas, such as Movies*, TV*. Leave limits blank for unrestricted freeleech matches.</p>
+ <h3>Automatic cleanup</h3>${targetFields(r)}${eraseChoice(r)}
  <p class="help">autobrr watches #tlannounces and sends matches directly to qBittorrent. Disable duplicate TorrentLeech download rules first.</p>
- <p class="help">Targets apply to new transfers. Pausing leaves existing cleanup active. Automatic removal keeps files on disk.</p>
+ <p class="help">Changes apply to new transfers. Pausing the rule leaves existing cleanup active.</p>
  <button class="primary">${r.configured?'Save rule':'Connect autobrr'}</button>`,async fd=>{
- const p={enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
+ const p={smart:{minMB:+fd.get('minMB')||0,maxMB:+fd.get('maxMB')||0,daily:+fd.get('daily')||0,categories:(fd.get('categories')||'').trim()},deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
  if(setup)Object.assign(p,{client:+fd.get('client'),key:(fd.get('key')||'').trim(),nick:(fd.get('nick')||'').trim()});
  await mutate('torrentleech',p,'TorrentLeech rule saved')
  })
@@ -561,10 +547,10 @@ function editRule(){
 function editLimit(t){
  const c=t.cleanup;
  modal('Seeding target','<p class="help">'+esc(t.name)+'</p>'+pairs([['Current ratio',ratio(t.ratio)],['Seeding time',age(t.seed)]])+
- `<label>When the target is reached<select name="enabled"><option value="1">Remove torrent, keep files</option><option value="0" ${!c.enabled?'selected':''}>Keep seeding</option></select></label>
- ${targetFields(c)}
+ `<label>When the target is reached<select name="enabled"><option value="1">Remove torrent</option><option value="0" ${!c.enabled?'selected':''}>Keep seeding</option></select></label>
+ ${targetFields(c)}${eraseChoice(c)}
  <p class="help">Both limits apply after completion. A target already reached may trigger removal on the next check. This changes only this torrent.</p><button class="primary">Save target</button>`,async fd=>{
- await mutate('cleanup',{hash:t.hash,tag:c.tag,enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
+ await mutate('cleanup',{hash:t.hash,tag:c.tag,deleteFiles:fd.get('enabled')==='1'&&!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
  })
 }
 
@@ -591,11 +577,179 @@ function askRemove(t){
  };
 }
 
+const chosen=new Map,marked=new Set;
+let displayed=[],disk=null,historyRows=null,folder='',order='size',days=7,pageError='',sequence=0;
+const isDark=()=>document.documentElement.classList.contains('dark');
+function theme(dark){
+ document.documentElement.classList.toggle('dark',dark);
+ try{localStorage.setItem('bountix-theme',dark?'dark':'light')}catch{}
+ const el=$('#theme');
+ el.innerHTML=icon(dark?'sun':'moon');
+ el.title=dark?'Light mode':'Dark mode';
+ el.setAttribute('aria-label',el.title)
+}
+Object.assign(paths,{
+ history:'M3 11a9 9 0 1 1 2 7M3 4v7h6m3-4v6l4 2',
+ moon:'M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ folder:'M3 5h7l2 3h9v12H3z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ gauge:'M3 18a10 10 0 1 1 18 0H3Zm9-4 5-6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3'
+});
+let preference;
+try{preference=localStorage.getItem('bountix-theme')}catch{}
+theme(preference==='dark');
+function speedDialog(t){
+ const scope=t?'torrent':'global',v=t||data;
+ modal(t?'Transfer limits':'Global speed limits',`<p class="help">${t?esc(t.name):'Applies to all qBittorrent transfers.'} Use 0 for unlimited.</p>
+ <div class="thresholds">${['down','up'].map(k=>`<label>${k==='down'?'Download':'Upload'} · KiB/s<input type="number" required name="${k}" min="0" max="2097151" value="${v[k+'Limit']||0}"></label>`).join('')}</div>
+ <button class="primary">Save limits</button>`,async fd=>mutate('speed',{scope,hash:t?.hash,added:t?.added,downLimit:+fd.get('down'),upLimit:+fd.get('up')},'Speed limits updated'))
+}
+function bulkBar(rows){
+ displayed=rows;
+ for(const [hash,added] of chosen)if(!rows.some(t=>t.hash===hash&&t.added===added))chosen.delete(hash);
+ replaceIfChanged('#bulk',chosen.size?`<div class="toolbar"><b>${chosen.size} selected</b>
+ <button data-act="selectAll">Select ${Math.min(100,rows.length)}</button><button data-act="clearPick">Clear</button>
+ <button data-act="batch" data-id="pause">${icon('pause')}Pause</button><button data-act="batch" data-id="resume">${icon('play')}Resume</button>
+ <button data-act="batch" data-id="target">Set target</button>
+ <button class="danger" data-act="batch" data-id="remove">Remove</button></div>`:'')
+}
+function batch(action){
+ const list=displayed.filter(t=>chosen.get(t.hash)===t.added&&chosen.has(t.hash));
+ if(!list.length)return;
+ const items=list.map(t=>({hash:t.hash,added:t.added,tag:t.cleanup?.tag}));
+ const go=opts=>mutate('bulk',{items,action,...opts},'Updated '+items.length+' transfers');
+ if(action==='target'){
+ if(list.some(t=>!t.cleanup))return msg('Select only managed TorrentLeech transfers to set targets.');
+ return modal('Set '+items.length+' targets',targetFields(list[0].cleanup)+'<p class="help">Enables cleanup after both limits. Each transfer keeps its current file deletion choice. '+list.filter(t=>t.cleanup.deleteFiles).length+' will delete files.</p><button class="primary">Apply targets</button>',async fd=>go({target:+fd.get('target'),hours:+fd.get('hours')}))
+ }
+ if(action!=='remove')return go({});
+ modal('Remove '+items.length+' transfers?',`<div class="review">${list.map(t=>'<p>'+esc(t.name)+'</p>').join('')}</div>
+ <label class="deleteChoice"><input type="checkbox" name="erase">Also delete files from disk<small>Includes partial downloads. This cannot be undone.</small></label>
+ <button class="danger" id="confirmBatch">Remove torrents only</button>`,async fd=>go({deleteFiles:fd.has('erase')}));
+ $('dialog [name=erase]').onchange=e=>{$('#confirmBatch').textContent=e.target.checked?'Remove and delete files':'Remove torrents only';$('#confirmBatch').classList.toggle('destructive',e.target.checked)}
+}
+function guardDialog(){
+ modal('Storage guard',`<label>Keep free · GiB<input name="reserve" type="number" min="0" max="1000000" value="${data.rss.reserve||0}" required></label>
+ <p class="help">Bountix checks every minute and pauses new TorrentLeech matches below this threshold. It resumes when space returns. Active transfers keep running. A large download can still fill the disk.</p>
+ <p class="help">Set to 0 to disable. Other autobrr filters are unaffected.</p><button class="primary">Save reserve</button>`,async fd=>mutate('guard',{reserve:+fd.get('reserve')},'Storage guard updated'))
+}
+const isSpecial=()=>['Storage','History'].includes(view);
+let previewFiles,historyCheck=0;
+async function loadPanel(){
+ const id=++sequence,kind=view;
+ if(!isSpecial()||kind==='Storage'&&!demo&&!data.managedDisk)return;
+ marked.clear();pageError='';disk=null;historyRows=null;listing();
+ try{
+ let value;
+ if(kind==='History')historyCheck=Date.now();
+ if(!demo)value=await request(kind.toLowerCase());
+ else if(kind==='History')value=Array.from({length:90},(_,i)=>({day:new Date(Date.now()-i*86400000).toISOString().slice(0,10),up:Math.round((9+8*Math.sin(i*3.4))*2**30),down:Math.round((7+6*Math.cos(i*5))*2**30)}));
+ else{
+ if(!previewFiles)previewFiles=[...data.torrents.map(t=>({path:'Transfers/'+t.name,size:t.downloaded,state:t.state==='Paused'?'Managed':t.state})),...['Archive/Render.mov','Archive/Render copy.mov','Old release.iso'].map((path,i)=>({path,state:'Leftovers',size:(i===2?5:3)*2**30,similar:i!==2}))];
+ const totals={};for(const f of previewFiles)totals[f.state]=(totals[f.state]||0)+f.size;
+ value={files:previewFiles,totals}
+ }
+ if(id!==sequence||kind!==view)return;
+ if(kind==='Storage')disk=value;else historyRows=value
+ }catch(e){if(id===sequence)pageError=e.message}
+ if(id===sequence&&kind===view)listing()
+}
+function historyPanel(){
+ if(!historyRows)return '';
+ const since=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
+ const rows=historyRows.filter(r=>r.day>=since),down=sum(rows,'down'),up=sum(rows,'up'),peak=Math.max(1,...rows.flatMap(r=>[r.down,r.up]));
+ return `<section class="feed"><div class="between"><h3>Traffic</h3><div class="chooser">${[7,30,90].map(n=>`<button data-act="days" data-id="${n}" class="${days===n?'active':''}">${n}d</button>`).join('')}</div></div>
+ <div class="steps">${[['Downloaded',bytes(down),'down'],['Uploaded',bytes(up),'up'],['Ratio',ratio(down?up/down:-1),'']].map(([k,v,c])=>`<div class="stage"><span class="micro">${k}</span><b class="${c}">${v}</b></div>`).join('')}</div>
+ <div class="bars">${rows.slice().reverse().map(r=>`<div title="${r.day} · ↓ ${bytes(r.down)} · ↑ ${bytes(r.up)}"><i style="height:${100*r.down/peak}%"></i><i style="height:${100*r.up/peak}%"></i></div>`).join('')}</div>
+ <div class="axis"><span>${rows.at(-1)?.day||''}</span><span>Today · UTC</span></div></section>
+ <p class="help">Daily changes in qBittorrent totals since tracking began. Updated every minute.</p>
+ <div class="daily th"><span>Date</span><span>Down</span><span>Up</span><span>Ratio</span></div>${rows.map(r=>`<div class="daily"><span>${r.day}</span><span class="down">${bytes(r.down)}</span><span class="up">${bytes(r.up)}</span><span>${ratio(r.down?r.up/r.down:-1)}</span></div>`).join('')}`
+}
+
+function storagePanel(){
+ const r=data.rss||{},totals=disk?.totals||{},known=data.total>0&&data.free>=0&&data.free!=null;
+ const parts=[['Downloading','var(--orange)'],['Seeding','var(--green)'],['Managed','var(--purple)'],['Leftovers','var(--sand)']];
+ const accounted=Object.values(totals).reduce((a,b)=>a+b,0);
+ const other=known?Math.max(0,data.total-data.free-accounted):0;
+ const segments=[...parts,['Other','var(--muted)']].map(([key,c])=>[key,c,key==='Other'?other:totals[key]||0]);
+ let html=`<section class="feed"><div class="between"><div><span class="micro">Free space</span><div class="num">${bytes(data.free)} <span>${known?'of '+bytes(data.total):''}</span></div></div><button class="edit" data-act="guard">${icon('sliders')} ${r.held?'Paused':r.reserve?r.reserve+' GiB reserve':'Storage guard'}</button></div>
+ ${known?`<div class="capacity">${segments.map(([k,c,n])=>`<i title="${k} · ${bytes(n)}" style="background:${c};width:${100*n/data.total}%"></i>`).join('')}</div>`:''}
+ ${disk?`<div class="legend">${segments.filter(a=>a[2]).map(([k,c,n])=>`<span><i style="background:${c}"></i>${k} <b>${bytes(n)}</b></span>`).join('')}</div>`:''}
+ ${r.held?'<p class="warn">New TorrentLeech downloads are on hold until space recovers.</p>':''}</section>`;
+ if(!demo&&!data.managedDisk)return html+'<p>File access is available on Bountix-managed installs only.</p>';
+ if(!disk)return html;
+ const filter=query.trim().toLowerCase(),dirs=new Map,rows=[];
+ for(const [index,f] of disk.files.entries()){
+ if(!f.path.startsWith(folder)||!f.path.toLowerCase().includes(filter))continue;
+ if(tab==='Leftovers'&&f.state!=='Leftovers'||tab==='Same size'&&!f.similar)continue;
+ const name=f.path.slice(folder.length);
+ if(name.includes('/')&&!filter&&tab==='All'){
+ const sub=name.split('/')[0]+'/';
+ if(!dirs.has(sub))dirs.set(sub,{path:folder+sub,name:sub.slice(0,-1),dir:true,count:0,size:0});
+ const d=dirs.get(sub);d.size+=f.size;d.count++
+ }else rows.push({...f,index,name})
+ }
+ rows.push(...dirs.values());
+ rows.sort((a,b)=>order==='size'?b.size-a.size||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+ const back=folder.slice(0,-1).split('/').slice(0,-1).join('/');
+ const files=[...marked].map(i=>disk.files[i]);
+ html+=`<div class="between path"><button data-act="folder" data-id="${esc(back?back+'/':'')}">${icon(folder?'arrowUp':'folder')}<span>Downloads / ${esc(folder)}</span></button><button data-act="diskSort">${icon('sort')}${order==='size'?'Largest':'A–Z'}</button></div>
+ <div class="tabs diskTabs">${['All','Leftovers','Same size'].map(k=>`<button data-act="diskTab" data-id="${k}" class="${tab===k?'on':''}">${k}</button>`).join('')}</div>
+ <p class="help">${tab==='Same size'?'Equal size is a hint, not proof of identical contents. ':''}Only unlinked files can be deleted here. Remove active transfers from Transfers first.</p>
+ ${files.length?`<div class="toolbar"><b>${files.length} selected · ${bytes(sum(files,'size'))}</b><button data-act="clearFiles">Clear</button><button class="danger" data-act="erase">Delete from disk</button></div>`:''}`;
+ html+=rows.slice(0,visibleCount).map(f=>`<div class="diskrow">
+ ${f.dir?icon('folder','folder'):f.state==='Leftovers'&&!f.shared?`<input class="check" type="checkbox" aria-label="Select ${esc(f.name)}" data-act="mark" data-id="${f.index}" ${marked.has(f.index)?'checked':''}>`:icon('lock','muted')}
+ <div class="copy">${f.dir?`<button class="name" data-act="folder" data-id="${esc(f.path)}">${esc(f.name)}</button>`:`<div class="name" title="${esc(f.path)}">${esc(f.name)}</div>`}
+ <div class="sub">${f.dir?f.count+' files':f.shared?'Linked file':f.state==='Leftovers'?'Leftover':f.state}${f.similar?' · Same size':''}</div></div><span class="cell">${bytes(f.size)}</span>
+ ${f.dir?`<button class="icon" data-act="folder" aria-label="Open folder" data-id="${esc(f.path)}">${icon('next')}</button>`:f.shared?'':`<a class="icon" title="Download" aria-label="Download ${esc(f.name)}" ${demo?'data-act="fake"':'download href="/api/file?'+esc(new URLSearchParams({path:f.path,stamp:f.stamp}).toString())+'"'}>${icon('download')}</a>`}</div>`).join('');
+ return html+(rows.length?rows.length>visibleCount?'<button class="edit" data-act="more">Load more</button>':'':'<div class="blank">No files here</div>')
+}
+function eraseFiles(){
+ const selected=[...marked].map(i=>disk.files[i]);
+ modal('Delete '+bytes(sum(selected,'size'))+'?',`<div class="review">${selected.map(f=>'<p>'+esc(f.path)+'</p>').join('')}</div><p class="warn">These files will be permanently deleted from Downloads.</p><button class="danger destructive">Delete ${selected.length} from disk</button>`,async ()=>{
+ if(busy)return;
+ busy=true;
+ try{
+ if(demo){previewFiles=previewFiles.filter(f=>!selected.includes(f));data.free+=sum(selected,'size')}
+ else await request('deleteFiles',{files:selected.map(({path,stamp})=>({path,stamp})),confirm:true});
+ dialog.close();msg('Files deleted');await loadPanel()
+ }catch(e){msg(e.message)}finally{busy=false}
+ })
+}
+function panelListing(){
+ for(const id of ['#sourceFilter','.tabs','#actions','footer','#bulk'])replaceIfChanged(id,'');
+ const html=view==='Storage'?storagePanel():historyPanel();
+ const loading=view==='Storage'?!disk&&(demo||data.managedDisk):!historyRows;
+ replaceIfChanged('#listing',html+(pageError?'<p class="warn">'+esc(pageError)+'</p>':loading?'<p class="help">Loading…</p>':''))
+}
+function extra(action,id,t){
+ switch(action){
+ case 'theme':theme(!isDark());break;
+ case 'speed':if(!id||t)speedDialog(t);break;
+ case 'guard':guardDialog();break;
+ case 'days':days=+id;listing();break;
+ case 'refresh':loadPanel();break;
+ case 'diskSort':order=order==='size'?'name':'size';listing();break;
+ case 'folder':folder=id;tab='All';query='';marked.clear();renderPage();break;
+ case 'diskTab':tab=id;marked.clear();visibleCount=100;listing();break;
+ case 'mark':if(marked.has(+id))marked.delete(+id);else if(marked.size<100)marked.add(+id);else msg('Select up to 100 files.');$('#listing')._markup=null;listing();break;
+ case 'erase':eraseFiles();break;
+ case 'fake':msg('Downloads are disabled in the demo.');break;
+ case 'clearFiles':marked.clear();listing();break;
+ case 'selectAll':chosen.clear();displayed.slice(0,100).forEach(x=>chosen.set(x.hash,x.added));listing();break;
+ case 'clearPick':chosen.clear();listing();break;
+ case 'pickRow':if(!t)break;if(chosen.has(id))chosen.delete(id);else if(chosen.size<100)chosen.set(id,t.added);else msg('Select up to 100 transfers.');$('#listing')._markup=null;listing();break;
+ case 'batch':batch(id);break;
+ }
+}
+
+
 function act(action,id){
  const t=data.torrents.find(t=>t.hash===id),f=data.filters.find(f=>f.id===+id);
  switch(action){
+ default:extra(action,id,t);break;
  case 'close':dialog.close();break;
-  case 'page':view=id;tab='All';query='';tracker='';renderPage();window.scrollTo(0,0);break;
+  case 'page':view=id;tab='All';query='';tracker=folder=pageError='';chosen.clear();marked.clear();disk=historyRows=null;renderPage();loadPanel();window.scrollTo(0,0);break;
  case 'period':period=+id;$('.periodMenu').value=id;draw();break;
  case 'density':dense=!dense;listing();break;
  case 'more':visibleCount+=100;listing();break;
@@ -609,13 +763,13 @@ function act(action,id){
 
  case 'demoGoal':if(demo&&t?.cleanup?.enabled){
  const c=t.cleanup;
- data.torrents=data.torrents.filter(a=>a!==t);
+ simulate('remove',{hash:t.hash,deleteFiles:c.deleteFiles});data.releases.shift();
  data.releases.unshift({name:t.name+' · ratio '+ratio(c.target),status:'Removed',time:new Date().toISOString(),filter:t.filter,tracker:t.tracker});
- dialog.close();act('page','Activity');msg('Demo · Target reached. Torrent removed, files kept.')}break;
+ dialog.close();act('page','Activity');msg(c.deleteFiles?'Demo · Torrent and files removed.':'Demo · Target reached. Torrent removed, files kept.')}break;
  case 'rss':editRule();break;
  case 'cleanup':if(t?.cleanup)editLimit(t);break;
  case 'managed':tracker='';view='Transfers';tab='All';query='TorrentLeech · Freeleech';renderPage();window.scrollTo(0,0);break;
- case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
+ case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
  case 'ask':if(t)askRemove(t);break;
  case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;
  case 'toggle':if(f)mutate('toggle',{id:f.id,enabled:!f.enabled},f.enabled?'Filter disabled':'Filter enabled');break;
@@ -625,7 +779,7 @@ function act(action,id){
  case 'release':{
  const r=data.releases[+id];if(!r)break;const links=data.torrents.filter(t=>t.filter&&t.filter===r.filter&&t.name===r.name);
  modal(r.name,pairs([['Decision',r.status],['Tracker',r.tracker],['Filter',r.filter||'—'],['Time',date(r.time)]])+(links.length===1?'<button class="primary" data-act="torrent" data-id="'+esc(links[0].hash)+'">View matching torrent</button>':''));break}
- case 'settings':modal('Connections','<div class="drawerStorage">'+storage()+'</div>'+pairs([['qBittorrent',demo?'Simulated':data.qb?'Connected':'Unavailable'],['autobrr',demo?'Simulated':data.auto?'Connected':'Unavailable']])+'<p class="help">'+(demo?'This preview uses sample transfers. Changes reset when you reload. No files or links are sent anywhere.':'Use the native apps for advanced settings. Service credentials and links are set on the server.')+'</p><div class="links">'+native('qb')+native('auto')+'</div>'+(demo?'<button class="primary" data-act="reset">Reset demo</button>':'<button data-act="logout" class="danger">Sign out</button>'));break;
+ case 'settings':modal('Connections','<button class="edit between" data-act="speed">Global speed limits'+icon('gauge')+'</button><div class="drawerStorage">'+storage()+'</div>'+pairs([['qBittorrent',demo?'Simulated':data.qb?'Connected':'Unavailable'],['autobrr',demo?'Simulated':data.auto?'Connected':'Unavailable']])+'<p class="help">'+(demo?'This preview uses sample transfers. Changes reset when you reload. No files or links are sent anywhere.':'Use the native apps for advanced settings. Service credentials and links are set on the server.')+'</p><div class="links">'+native('qb')+native('auto')+'</div>'+(demo?'<button class="primary" data-act="reset">Reset demo</button>':'<button data-act="logout" class="danger">Sign out</button>'));break;
  case 'reset':location.reload();break;
  case 'logout':request('logout',{}).then(()=>location.reload()).catch(e=>msg(e.message));break;
  case 'add':modal('Add torrent',`<label>Magnet link<input name="magnet" placeholder="magnet:?xt=urn:btih:…" autocomplete="off"></label><label>Or choose a .torrent file<input name="file" type="file" accept=".torrent"></label><p class="help">${demo?'Demo only. Nothing will be uploaded or downloaded.':'Uses the default qBittorrent download folder.'}</p><button class="primary">Add torrent</button>`,async fd=>{
@@ -647,12 +801,13 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoun
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(data&&view==='Transfers')draw()},120)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&data)act(b.dataset.act,b.dataset.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&e.target.matches('.search input')){query='';e.target.value='';e.target.blur();listing()}
- if(e.key==='/'&&!dialog.open&&!e.target.matches('input,select')&&$('.search input')){e.preventDefault();$('.search input').focus()}});
+ if(e.key==='/'&&view!=='History'&&!dialog.open&&!e.target.matches('input,select')&&$('.search input')){e.preventDefault();$('.search input').focus()}});
 async function refresh(force=false){
  if(busy&&!force)return;
  const rev=revision;
  try{const out=await request('state');if(rev!==revision||!out)return;
- const first=!data;data=out;record();first?renderPage():render()
+ const first=!data;data=out;record();first?renderPage():render();
+ if(view==='History'&&Date.now()-historyCheck>60000&&!dialog.open){historyCheck=Date.now();loadPanel()}
  }catch(e){$('#alerts').textContent=e.message+' Retrying…';replaceIfChanged('#connection','Offline')}
 }
 async function start(){

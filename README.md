@@ -11,7 +11,7 @@ curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bas
 ```
 
 1. Read the qBittorrent notice and type **y** to install.
-2. Enter **your server’s public IPv4 address** or a domain already pointing to it. Confirm public HTTPS. For private access instead, leave the address blank.
+2. Choose **1** for public IPv4 and confirm the detected server address. Answer **n** to enter a different address. Choose **2** for a custom domain pointing to the server or **3** for a private SSH tunnel. Enter defaults to private. Public access requires a second HTTPS confirmation. If no public interface is found, option 1 checks the outgoing address using api.ipify.org.
 3. Pick a Bountix password of at least 12 characters and confirm it. Open the link printed at the end.
 
 **Public HTTPS** needs inbound TCP ports 80 and 443 available on a fresh web server. Bountix sets up nginx and Let's Encrypt via Certbot. Keep both ports reachable for renewals. No domain, SSH tunnel or second terminal is required when using a public IPv4 address. Only the dashboard is published. The installer leaves firewall rules unchanged.
@@ -39,7 +39,7 @@ git clone --depth 1 https://github.com/nadnaws/Bountix.git && sudo bash Bountix/
 
 ## Update an existing dashboard
 
-Run this on the Ubuntu server to update the interface and dashboard backend. It restarts only Bountix. Existing transfers and seeding targets stay in place. The old RSS watcher stops. Managed upgrades add a scoped autobrr key for IRC and indexers. Set up TorrentLeech under Automation after updating to resume new grabs. Refresh and sign in again.
+Run this on the Ubuntu server to update the interface and dashboard backend. It restarts only Bountix. Existing transfers and seeding targets stay in place. Existing IRC rules stay connected. On managed installs the updater enables file access to Downloads and installs the Ubuntu acl package if needed. If upgrading from the retired RSS watcher, set up TorrentLeech under Automation to resume new grabs. Refresh and sign in again.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash -s -- update
@@ -73,7 +73,7 @@ Download [Bountix-Demo.html](./Bountix-Demo.html) and open it locally in a brows
 2. For a new connection enter a private TorrentLeech RSS key and an IRC bot nickname such as `username_bot`. Use a fresh key if you have shared yours. Bountix reuses existing native IRC indexers and networks. Update those credentials directly in autobrr.
 3. Choose the qBittorrent client connected to this dashboard. Set your target ratio and optional minimum seed hours, select **Add automatically** and save.
 4. Check for **IRC connected**. If the connection stalls, check autobrr **Settings → IRC** for `#tlannounces`, nickname conflicts and any required NickServ credentials. A connection alone does not verify the download key. Check Activity and Transfers after the next eligible announcement.
-5. In Transfers, select a managed torrent to change its target, keep seeding, or remove it early. Automatic removal keeps downloaded files. Manual removal lets you opt in to deleting files on disk.
+5. In Transfers, select a managed torrent to change its target, keep seeding, or remove it early. Automatic removal keeps downloaded files by default. **Delete files at target** permanently deletes data after both thresholds. The rule applies to new transfers. Use **Edit target** to change existing ones individually.
 
 autobrr watches new TorrentLeech IRC announcements, applies its Freeleech filter and sends matches straight to qBittorrent. The key authorizes torrent downloads. Bountix does not poll RSS or backfill old releases. Each transfer gets a tag containing its TorrentLeech ID. Bountix checks tagged transfers about once a minute, even when the dashboard is closed. Pausing the filter leaves existing cleanup active. Stopping the dashboard service does not stop autobrr downloads.
 
@@ -81,7 +81,19 @@ Bountix monitors the local qBittorrent ratio, not the tracker's credited ratio. 
 
 The private SQLite database under `/var/lib/bountix` stores filter IDs, seeding targets and transfer history. Existing databases retain inactive legacy RSS settings. Protect this directory and all backups.
 
+## Storage and automation
+
+- **Storage** shows allocated disk space, folder contents, individual downloads and files left behind after removing torrents. Search across folders, sort by size or name, or view same-size candidates. Matching sizes alone do not establish identical contents. Use **Refresh** to rescan.
+- Select up to 100 leftover files and review the list before permanent deletion. Bountix protects paths reported by qBittorrent, including paused transfers. Check other applications before deleting data they might still use. File operations stay inside the managed `/var/lib/bountix-qb/Downloads` tree. Hidden files and symlinks are skipped. Hard links cannot be downloaded or deleted through this browser. The browser supports up to 50,000 files. Dashboard-only installs retain disk stats and guard controls without local file access.
+- **Storage → Storage guard** pauses the linked TorrentLeech filter below a reserve in GiB or when the free-space reading is unavailable. It resumes a guard-paused rule after recovery. Choose Pause in Automation to keep the rule paused. The check runs about once a minute while Bountix is running. Existing downloads, manual adds and other filters can still fill the disk. Allow room for downloads in progress. Zero disables the guard.
+- **Automation → TorrentLeech → Edit rule** lets you limit new freeleech releases by size in MB, comma-separated tracker categories and number of downloads per calendar day in autobrr. Leave fields blank for no additional limits. The freeleech requirement stays on.
+
 ## Daily use
+
+- Use the moon or sun next to Settings to change themes. Your browser remembers your choice.
+- Use the speedometer on Transfers or open Settings for global limits. Select a transfer for individual limits. Both controls use KiB/s. Zero removes a limit.
+- Select transfers with the row checkboxes to pause, resume or remove up to 100 at once. For managed TorrentLeech selections, **Set target** enables cleanup and sets the ratio and seed time while keeping each existing file deletion choice.
+- **History** shows 7, 30 or 90 days of upload, download and ratio statistics. Recording starts at the first sample after upgrade. Daily changes in qBittorrent totals are recorded in UTC even with the browser closed. Counter resets start a new baseline. Changes across service downtime are counted on the next sample.
 
 - Transfers shows session traffic history, disk space and qBittorrent totals. The graph fills as the tab polls every four seconds. Press / to search. Select a transfer for tracker, filter, ratio and seeding details. Select **Remove** to keep the files by default. To delete the torrent's downloaded data too, check **Also delete files from disk** and select **Remove and delete files**. This applies to all files in that torrent, including partial downloads. Check for files used by other torrents before deleting.
 - Automation shows per-filter upload and ratio across currently linked torrents. New Bountix filters use a tag. Existing rules without tags may link through a unique exact release name and one approved qBittorrent action within three minutes of the add time. These links are labeled inferred. They can still be wrong. Renamed torrents or missing history may remain unlinked. Use unique filter names.

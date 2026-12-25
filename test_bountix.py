@@ -143,7 +143,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(route("session",token=token)[1],{"ok":True})
         self.assertEqual(route("remove",dict(hash=HASH),token,"https://example.org")[0],403)
         self.assertEqual(route("remove",None,token)[0],405)
-        with patch.object(bountix.qb, "call", return_value=[dict(hash=HASH,added_on=123)]) as call:
+        with patch.object(bountix.qb, "call", return_value=[dict(hash=HASH,added_on=123,content_path="/tmp/test")]) as call:
             args = dict(hash=HASH,deleteFiles=True,added=123)
             self.assertEqual(route("remove",args)[0],401)
             self.assertEqual(route("remove",args,token,"https://example.org")[0],403)

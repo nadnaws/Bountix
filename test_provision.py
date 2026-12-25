@@ -47,7 +47,7 @@ class SetupTests(unittest.TestCase):
                 setup.public_host(value)
 
     def test_no_public_access_without_confirmation(self):
-        with patch('builtins.input', side_effect=['seed.example.org', 'n', '']), \
+        with patch('builtins.input', side_effect=['2','seed.example.org', 'n', '']), \
              patch.object(setup, 'check_ports'), patch.object(Path, 'exists', return_value=False):
             self.assertEqual(setup.choose_origin(), setup.LOCAL)
 

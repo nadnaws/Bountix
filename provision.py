@@ -51,18 +51,49 @@ def public_host(value):
     raise ValueError("Enter a public IPv4 address or domain without a port or path.")
 
 
+def detect_ipv4():
+    # Prefer the server's own public interface. NAT hosts may need an external lookup.
+    try:
+        rows = json.loads(subprocess.check_output(["ip","-j","-4","addr","show","scope","global"],timeout=3))
+        for row in rows:
+            for item in row["addr_info"]:
+                ip = ipaddress.IPv4Address(item["local"])
+                if ip.is_global and not ip.is_multicast:
+                    return str(ip)
+    except (OSError,ValueError,KeyError,subprocess.SubprocessError):
+        pass
+    try:
+        print("Looking up the public IPv4 via api.ipify.org…")
+        with urllib.request.urlopen("https://api.ipify.org", timeout=5) as response:
+            return public_host(str(ipaddress.IPv4Address(response.read(64).decode().strip())))
+    except (OSError,ValueError,urllib.error.URLError):
+        return ""
+
+
 def choose_origin():
-    print("For a public HTTPS dashboard, enter your server IPv4 or domain.")
-    print("Requires free, reachable TCP ports 80 and 443. Enter alone keeps it private.")
     while True:
-        value = input("Address [private]  ").strip()
-        if not value:
+        print("Dashboard address\n  1  Public IPv4 (auto-detect)\n  2  Custom domain\n  3  Private via SSH")
+        choice = input("Choose [3]  ").strip()
+        if choice in ("","3"):
             return LOCAL
-        try:
-            host = public_host(value)
-        except ValueError as exc:
-            print(exc)
+        if choice not in ("1","2"):
             continue
+        try:
+            if choice=="1":
+                host = detect_ipv4()
+                if not host or input(f"Is {host} the public IPv4 of this VPS/server? [Y/n] ").strip().lower() not in ("","y","yes"):
+                    value = input("Enter your server IPv4, or press Enter to go back  ").strip()
+                    if not value:
+                        continue
+                    host = public_host(str(ipaddress.IPv4Address(value)))
+            else:
+                host = public_host(input("Domain pointing to this server  ").strip())
+                if host[-1].isdigit():
+                    raise ValueError("Choose IPv4 for a numeric address.")
+        except ValueError:
+            print("Check the address and try again.")
+            continue
+        print("Public HTTPS requires free, reachable TCP ports 80 and 443.")
         if (not STATE.with_name("https-managed").is_file() and
                 (Path("/etc/nginx").exists() or Path("/etc/letsencrypt/live/bountix").exists())):
             print("Existing web configuration detected. Use private mode with your own proxy.")
