@@ -281,13 +281,14 @@ def selection(items, erase=False, client=qb):
     rows = client.call("torrents/info")
     live = {t["hash"]:t for t in rows}
     keys = []
+    if erase:
+        storage.ownership(rows)
     for item in items:
         key = item["hash"]
         if (not ID.fullmatch(key) or key in keys or key not in live or type(item["added"])!=int
                 or item["added"]<=0 or item["added"]!=live[key].get("added_on")):
             raise BadInput("Transfers changed. Refresh your selection.")
         if erase:
-            storage.ownership(rows)
             path = Path(live[key]["content_path"])
             for other,t in live.items():
                 other_path = Path(t["content_path"])

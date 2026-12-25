@@ -189,6 +189,7 @@ html.dark{color-scheme:dark;--ink:#f2f4fa;--muted:#a3acbc;--line:#2b303b;--fog:#
 .dark .cell.up{color:var(--green)}.dark .led:not(.fault){background:#61dccf}.dark .file>rect:first-of-type{fill:#27303d}.dark .file{color:#96b9ee!important}.dark .file[aria-label=Video]{color:var(--orange)!important}.dark .file[aria-label=Video] path{fill:#122222}
 .dark .danger,.dark .eventMark.bad,.dark .error,.dark #alerts:not(:empty),.dark .deleteChoice:has(:checked),.dark .deleteChoice:has(:checked) small{background:#361c24;color:var(--danger);border-color:#7c3b42}
 .dark .danger.destructive{color:#280b12;background:var(--danger)}.dark .warn{background:#332714;color:#ffda95}.dark input::placeholder{color:#929bae}.dark dialog::backdrop{background:#0009}.dark .drawerStorage .meter{--fog:var(--surface)}
+.dark .search:has(input:not(:placeholder-shown)){background:var(--surface)}
 .dark .meter{background:repeating-linear-gradient(90deg,transparent 0 calc(2.85714% - 2px),var(--surface) calc(2.85714% - 2px) 2.85714%),linear-gradient(to right,var(--orange) var(--n),var(--weak) var(--n))}
 .dark :focus-visible{outline-color:var(--orange)}.dark #toast,.dark .readout{background:#e8edf5;color:#151920}
 @media(max-width:700px){.dark nav button.on{background:none}}
@@ -483,6 +484,10 @@ function modal(title,body,submit){
  dialog.innerHTML='<div class="kicker">'+esc(kicker)+'</div><div class="between sheetHead"><h2 id="sheetTitle">'+esc(title)+'</h2><button class="icon" aria-label="Close" data-act="close">'+icon('close')+'</button></div>'+(submit?'<form>':'<div class="content">')+body+'<div class="error" role="alert"></div>'+(submit?'</form>':'</div>');
  if(submit)$('dialog form').onsubmit=e=>{e.preventDefault();submit(new FormData(e.target)).catch(err=>msg(err.message))};
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+ if(title==='Seeding target'){
+ const field=$('dialog [name=enabled]'),choice=$('dialog .deleteChoice');
+ field.onchange=()=>choice.hidden=field.value==='0';field.onchange()
+ }
  const input=$('dialog input[name="target"]');
  if(input){input.oninput=()=>{for(const el of dialog.querySelectorAll('[data-act="pick"]'))el.classList.toggle('chosen',+el.dataset.id===+input.value)};input.oninput()}
 }
@@ -494,7 +499,7 @@ function simulate(op,p){
  if(op==='bulk')for(const item of p.items){if(p.action==='target')Object.assign(data.torrents.find(x=>x.hash===item.hash).cleanup,{enabled:true,target:p.target,hours:p.hours});else simulate(p.action,{...item,deleteFiles:p.deleteFiles})}
  if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
  if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
- if(op==='remove'){if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
+ if(op==='remove'){if(previewFiles){if(p.deleteFiles)previewFiles=previewFiles.filter(f=>f.path!=='Transfers/'+t.name);else for(const f of previewFiles)if(f.path==='Transfers/'+t.name)f.state='Leftovers'}if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
  if(op==='torrentleech'){data.rss={...data.rss,...p,configured:true,live:p.enabled,note:p.enabled?'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.':'Downloads paused. Existing seeding targets still apply.'}}
  if(op==='cleanup')t.cleanup={...t.cleanup,...p};
  if(op==='toggle')f.enabled=p.enabled;
@@ -545,7 +550,7 @@ function editLimit(t){
  `<label>When the target is reached<select name="enabled"><option value="1">Remove torrent</option><option value="0" ${!c.enabled?'selected':''}>Keep seeding</option></select></label>
  ${targetFields(c)}${eraseChoice(c)}
  <p class="help">Both limits apply after completion. A target already reached may trigger removal on the next check. This changes only this torrent.</p><button class="primary">Save target</button>`,async fd=>{
- await mutate('cleanup',{hash:t.hash,tag:c.tag,deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
+ await mutate('cleanup',{hash:t.hash,tag:c.tag,deleteFiles:fd.get('enabled')==='1'&&!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
  })
 }
 
@@ -632,10 +637,11 @@ const isSpecial=()=>['Storage','History'].includes(view);
 let previewFiles,historyCheck=0;
 async function loadPanel(){
  const id=++sequence,kind=view;
- if(!isSpecial())return;
+ if(!isSpecial()||kind==='Storage'&&!demo&&!data.managedDisk)return;
  marked.clear();pageError='';disk=null;historyRows=null;listing();
  try{
  let value;
+ if(kind==='History')historyCheck=Date.now();
  if(!demo)value=await request(kind.toLowerCase());
  else if(kind==='History')value=Array.from({length:90},(_,i)=>({day:new Date(Date.now()-i*86400000).toISOString().slice(0,10),up:Math.round((9+8*Math.sin(i*3.4))*2**30),down:Math.round((7+6*Math.cos(i*5))*2**30)}));
  else{
@@ -757,7 +763,7 @@ function act(action,id){
 
  case 'demoGoal':if(demo&&t?.cleanup?.enabled){
  const c=t.cleanup;
- data.torrents=data.torrents.filter(a=>a!==t);
+ simulate('remove',{hash:t.hash,deleteFiles:c.deleteFiles});data.releases.shift();
  data.releases.unshift({name:t.name+' · ratio '+ratio(c.target),status:'Removed',time:new Date().toISOString(),filter:t.filter,tracker:t.tracker});
  dialog.close();act('page','Activity');msg(c.deleteFiles?'Demo · Torrent and files removed.':'Demo · Target reached. Torrent removed, files kept.')}break;
  case 'rss':editRule();break;

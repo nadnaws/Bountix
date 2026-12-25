@@ -83,6 +83,22 @@ class Fixture(BaseHTTPRequestHandler):
 
 def dashboard_test(root):
     import shutil
+    if shutil.which("setfacl"):
+        # Exercise the installer ACL commands as the file owner, with a separate dashboard UID.
+        group="nogroup"
+        fixture=Path(tempfile.mkdtemp(prefix="test-acl-"))
+        os.chown(fixture,65534,65534)
+        try:
+            cmd=Path("install.sh").read_text()
+            calls="\n".join(line.replace("bountix-qb","nobody").replace("g:nobody:","g:nogroup:") for line in cmd.splitlines() if "runuser -u bountix-qb -- find" in line)
+            subprocess.run(["bash","-eu","-c",'root="$1"\n'+calls,"test",fixture],check=True)
+            subprocess.run(["runuser","-u","nobody","--","bash","-c",'umask 077; mkdir "$1/new"; echo fixture > "$1/new/item"',"test",fixture],check=True)
+            subprocess.run(["runuser","-u","www-data","-g",group,"--","bash","-ec",'grep -q fixture "$1/new/item"; rm "$1/new/item"',"test",fixture],check=True)
+            print("PASS managed Downloads ACL")
+        finally:
+            shutil.rmtree(fixture)
+    else:
+        print("Ubuntu runner has no setfacl installed")
     chrome=shutil.which("google-chrome") or shutil.which("chromium")
     assert chrome, "Chrome unavailable"
     tests=r"""
@@ -127,7 +143,11 @@ def dashboard_test(root):
             self.send_response(200)
             self.send_header("Content-Type","text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(html)
+            if self.path=="/phone":
+                self.wfile.write(b"""<body><iframe src="/" width="375" height="812"></iframe>
+                <script>window.onload=()=>{document.body.textContent=document.querySelector('iframe').contentDocument.body.innerText}</script></body>""")
+            else:
+                self.wfile.write(html)
         def log_message(self,*a): pass
     srv=HTTPServer(("127.0.0.1",0),UI)
     threading.Thread(target=srv.serve_forever,daemon=True).start()
@@ -135,12 +155,12 @@ def dashboard_test(root):
         for width in [1440,375]:
             args=[chrome,"--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu",
                   "--user-data-dir="+str(root/("tmp-browser"+str(width))),"--window-size="+str(width)+",900",
-                  "--dump-dom","http://127.0.0.1:"+str(srv.server_port)+"/"]
+                  "--dump-dom","http://127.0.0.1:"+str(srv.server_port)+("/phone" if width==375 else "/")]
             r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
             result=re.search(r"<body[^>]*>(BROWSER [^<]+)",r.stdout.decode())
             assert result, r.stderr[-300:]
             print(result[1],flush=True)
-            assert "PASS" in result[1]
+            assert result[1].strip()=="BROWSER PASS "+str(width)
     finally:
         srv.shutdown()
         srv.server_close()

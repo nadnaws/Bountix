@@ -1,4 +1,4 @@
-import os
+from io import BytesIO
 from pathlib import Path
 import tempfile
 import time
@@ -95,6 +95,20 @@ class PanelTests(unittest.TestCase):
         with self.assertRaises(Invalid):
             storage.delete(self.folder,self.qb,dict(confirm=True,files=files))
         self.assertTrue((self.folder/"file").exists())
+
+    def test_download_regular_only(self):
+        self.qb.call.return_value=[]
+        path=self.folder/"movie 1.bin"
+        path.write_bytes(b"fixture")
+        f=storage.scan(self.folder,self.qb)["files"][0]
+        response=Mock(wfile=BytesIO())
+        storage.stream(response,self.folder,f["path"],f["stamp"])
+        self.assertEqual(response.wfile.getvalue(),b"fixture")
+        response.send_header.assert_any_call("Content-Disposition","attachment; filename*=UTF-8''movie%201.bin")
+        path.unlink()
+        path.symlink_to(self.root/"rules")
+        with self.assertRaises(Invalid):
+            storage.stream(response,self.folder,f["path"],f["stamp"])
 
     def test_active_and_partial_are_protected(self):
         (self.folder/"a").mkdir()

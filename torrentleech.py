@@ -291,6 +291,8 @@ class TorrentLeech:
         target,hours = limits(p)
         prefs = self.options()
         settings = p.get("smart",prefs.get("smart",{}))
+        if not isinstance(settings,dict):
+            raise Invalid("Check the freeleech options.")
         fields = smart(settings)
         erase = deletion(p) if "deleteFiles" in p else prefs.get("deleteFiles",False)
         rule = self.current()
@@ -484,6 +486,7 @@ class TorrentLeech:
                         by_tag.setdefault(s.strip(),[]).append(t)
             if linked:
                 self.adopt(rule,by_tag)
+            blocked = False
             for row in tasks:
                 tag = row["tag"]
                 if not row["hash"]:
@@ -505,6 +508,7 @@ class TorrentLeech:
                 if not t or not self.same(row,t):
                     with self.db() as db:
                         db.execute("DELETE FROM tasks WHERE tag=?",(tag,))
+                        db.execute("DELETE FROM erase WHERE tag=?",(tag,))
                     continue
                 if not row["enabled"] or len(by_tag.get(tag,[])) != 1 or not ready(t,row["target"],row["hours"]):
                     continue
@@ -515,7 +519,11 @@ class TorrentLeech:
                 with self.db() as db:
                     erase = bool(db.execute("SELECT 1 FROM erase WHERE tag=?",(tag,)).fetchone())
                 if erase:
-                    self.qb.action("remove",key,delete_files=True,added=row["added"])
+                    try:
+                        self.qb.action("remove",key,delete_files=True,added=row["added"])
+                    except Exception:
+                        blocked = True
+                        continue
                 else:
                     self.qb.action("remove",key)
                 remaining = self.qb.call("torrents/info?hashes="+key)
@@ -525,7 +533,7 @@ class TorrentLeech:
                     db.execute("DELETE FROM tasks WHERE tag=?",(tag,))
                     db.execute("DELETE FROM erase WHERE tag=?",(tag,))
                     self.log(db,t["name"]+(" · delete files" if erase else " · files kept")+" · ratio "+str(round(check[0]["ratio"],3)),"Removed")
-            self.failure = ""
+            self.failure = "File cleanup blocked. Check shared paths and qBittorrent permissions." if blocked else ""
 
     def run(self):
         while True:
