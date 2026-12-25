@@ -82,6 +82,34 @@ class Tests(unittest.TestCase):
             bountix.change("toggle",dict(id=5,enabled=False))
             api.assert_called_with("filters/5/enabled",dict(enabled=False),"PUT")
 
+    def test_manual_remove_defaults_to_keep(self):
+        with patch.object(bountix.qb, "call") as call:
+            for args in ({}, {"deleteFiles": False}):
+                bountix.change("remove", dict(hash=HASH, **args))
+                call.assert_called_once_with("torrents/delete", {"hashes": HASH, "deleteFiles": "false"})
+                call.reset_mock()
+
+    def test_manual_delete_requires_explicit_boolean_and_timestamp(self):
+        with patch.object(bountix.qb, "call") as call:
+            for flag in ("false", "true", 1, 0, [], {}, None):
+                with self.assertRaises(bountix.BadInput):
+                    bountix.change("remove", dict(hash=HASH, deleteFiles=flag, added=123))
+            for added in (None, False, 0, "123"):
+                with self.assertRaises(bountix.BadInput):
+                    bountix.change("remove", dict(hash=HASH, deleteFiles=True, added=added))
+            for key in ("all", HASH+"|"+HASH, "../files"):
+                with self.assertRaises(bountix.BadInput):
+                    bountix.change("remove", dict(hash=key, deleteFiles=True, added=123))
+            call.assert_not_called()
+
+    def test_manual_delete_rechecks_identity(self):
+        row = dict(hash=HASH, added_on=123)
+        for rows in ([], [row,row], [dict(row,added_on=456)], [dict(row,hash="b"*40)]):
+            with patch.object(bountix.qb, "call", return_value=rows) as call:
+                with self.assertRaises(bountix.BadInput):
+                    bountix.change("remove", dict(hash=HASH, deleteFiles=True, added=123))
+                call.assert_called_once_with("torrents/info?hashes="+HASH)
+
     def test_partial_outage(self):
         with patch.object(bountix.qb,"call",return_value={"torrents":{HASH:T}}), patch("bountix.autobrr",side_effect=TimeoutError):
             result=bountix.state()
@@ -115,6 +143,13 @@ class Tests(unittest.TestCase):
         self.assertEqual(route("session",token=token)[1],{"ok":True})
         self.assertEqual(route("remove",dict(hash=HASH),token,"https://example.org")[0],403)
         self.assertEqual(route("remove",None,token)[0],405)
+        with patch.object(bountix.qb, "call", return_value=[dict(hash=HASH,added_on=123)]) as call:
+            args = dict(hash=HASH,deleteFiles=True,added=123)
+            self.assertEqual(route("remove",args)[0],401)
+            self.assertEqual(route("remove",args,token,"https://example.org")[0],403)
+            call.assert_not_called()
+            self.assertEqual(route("remove",args,token)[0],200)
+            call.assert_called_with("torrents/delete",dict(hashes=HASH,deleteFiles="true"))
         bountix.sessions[token]=0
         self.assertEqual(route("state",token=token)[0],401)
         token=route("login",dict(password="sample"))[2]

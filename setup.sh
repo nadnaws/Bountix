@@ -3,8 +3,8 @@
 bootstrap_bountix() (
     set -euo pipefail
     case "${1:-install}" in
-        install|uninstall|reinstall) action=${1:-install} ;;
-        *) echo "Choose install, uninstall or reinstall." >&2; exit 2 ;;
+        install|update|uninstall|reinstall) action=${1:-install} ;;
+        *) echo "Choose install, update, uninstall or reinstall." >&2; exit 2 ;;
     esac
     [[ $# -le 1 ]] || exit 2
     if [[ ! -d /run/systemd/system || ! -r /etc/os-release ]]; then

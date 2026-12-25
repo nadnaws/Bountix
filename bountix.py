@@ -109,11 +109,22 @@ class Qbit:
                 if result.get("failed_count") or result.get("errors") or result.get("failed"):
                     raise BadInput("qBittorrent could not add the torrent.")
 
-    def action(self, op, key):
+    def action(self, op, key, *, delete_files=False, added=None):
         if not re.fullmatch(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{64}", key):
             raise BadInput("Invalid torrent ID.")
+        if type(delete_files) is not bool or (delete_files and op != "remove"):
+            raise BadInput("Invalid file deletion choice.")
         if op == "remove":
-            return self.call("torrents/delete", {"hashes": key, "deleteFiles": "false"})
+            # A stale panel must not delete data belonging to a re-added transfer.
+            if delete_files:
+                if type(added) is not int or added <= 0:
+                    raise BadInput("Reopen the transfer before deleting files.")
+                rows = self.call("torrents/info?hashes=" + key)
+                if (not isinstance(rows, list) or len(rows) != 1
+                        or rows[0].get("hash", "").lower() != key.lower()
+                        or rows[0].get("added_on") != added):
+                    raise BadInput("This transfer changed. Reopen it before deleting files.")
+            return self.call("torrents/delete", {"hashes": key, "deleteFiles": "true" if delete_files else "false"})
         if self.modern is None:
             version = self.call("app/version").lstrip("v").split(".")[0]
             self.modern = int(version) >= 5
@@ -262,7 +273,8 @@ def change(op, p):
     elif op == "cleanup":
         rss.edit(p)
     elif op in ("pause", "resume", "remove"):
-        qb.action(op, str(p.get("hash", "")))
+        qb.action(op, str(p.get("hash", "")), delete_files=p.get("deleteFiles", False),
+                  added=p.get("added"))
     elif op == "add":
         magnet, content = p.get("magnet", ""), p.get("content", "")
         if bool(magnet) == bool(content):

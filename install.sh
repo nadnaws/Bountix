@@ -9,7 +9,7 @@ case "${1:-}" in
     python3 -B -m unittest -v
     exit 0 ;;
   --help|-h)
-    echo "Usage: sudo bash install.sh [--fresh|--uninstall|--reinstall] or bash install.sh --check"
+    echo "Usage: sudo bash install.sh [--fresh|--update|--uninstall|--reinstall] or bash install.sh --check"
     exit 0 ;;
 esac
 for file in index.html bountix.py torrentleech.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli setup.sh remove.py; do
@@ -19,10 +19,31 @@ if [[ $(id -u) != 0 || ! -d /run/systemd/system ]]; then
   echo "Run with sudo on a systemd host." >&2
   exit 1
 fi
-if [[ $# -gt 1 || ( $# -eq 1 && $1 != --fresh && $1 != --uninstall && $1 != --reinstall ) ]]; then echo 'Usage: sudo bash install.sh [--fresh|--uninstall|--reinstall]'; exit 1; fi
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --fresh && $1 != --update && $1 != --uninstall && $1 != --reinstall ) ]]; then echo 'Usage: sudo bash install.sh [--fresh|--update|--uninstall|--reinstall]'; exit 1; fi
 /usr/bin/python3 -c 'import sys; assert sys.version_info >= (3,11)' || { echo 'Requires Python 3.11+'; exit 1; }
 exec 9>/run/bountix-install.lock
 flock -n 9 || { echo 'Another setup is running.'; exit 1; }
+if [[ ${1:-} == --update ]]; then
+  if [[ ! -s /etc/bountix/config.json || ! -f /etc/systemd/system/bountix.service ]] ||
+     ! grep -Fxq 'ExecStart=/usr/bin/python3 -I -B /opt/bountix/bountix.py' /etc/systemd/system/bountix.service; then
+    echo "No standard Bountix dashboard found. Run setup first." >&2
+    exit 1
+  fi
+  /usr/bin/python3 -I -B -c 'import sys;sys.path.insert(0,".");import bountix'
+  backup=$(mktemp -d /opt/bountix/.previous.XXXXXXXX)
+  files=(index.html bountix.py torrentleech.py)
+  for file in "${files[@]}"; do cp -p "/opt/bountix/$file" "$backup/"; done
+  trap 'rm -rf -- "$backup"' EXIT
+  if install -m 0644 "${files[@]}" /opt/bountix/ && systemctl restart bountix.service &&
+     sleep 2 && systemctl is-active --quiet bountix.service; then
+    echo 'Dashboard updated. Refresh the browser and sign in again.'
+    exit 0
+  fi
+  echo 'Dashboard update failed. Restoring previous version.' >&2
+  cp -p "$backup/"* /opt/bountix/
+  systemctl restart bountix.service
+  exit 1
+fi
 if [[ ${1:-} == --uninstall || ${1:-} == --reinstall ]]; then
   /usr/bin/python3 -I -B remove.py "${1#--}"
   if [[ $1 == --uninstall ]]; then exit 0; fi

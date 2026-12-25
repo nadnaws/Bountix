@@ -66,7 +66,7 @@ kbd{border:1px solid var(--line);color:#686e64;border-radius:4px;height:21px;wid
 .th button{font:inherit;text-transform:inherit;letter-spacing:inherit;padding:0;justify-content:start;gap:4px}
 .th svg{width:12px;height:12px}.entry{min-height:75px;border-bottom:1px solid #e9ebe6;cursor:pointer;transition:background .14s}
 .entry:hover,.entry:focus-within{background:#f8f9f6}
-.file{width:33px;height:39px;display:block;flex:none}.file text{font:700 9px var(--mono);letter-spacing:.2px}.copy{min-width:0;flex:1}
+.file{width:35px;height:35px;display:block;flex:none}.copy{min-width:0;flex:1}
 .name{display:block;width:100%;text-align:left;padding:0;font-size:14px;font-weight:550;letter-spacing:-.018em;border-radius:0}
 .name:hover{text-decoration:underline;text-decoration-color:#b7b9b4;text-underline-offset:3px}
 .sub{margin-top:4px;font-size:12px;letter-spacing:-.005em}.sub svg{display:inline;width:12px;height:12px;vertical-align:-2px;margin:0 4px 0 10px}
@@ -97,6 +97,13 @@ body:has(dialog[open]){overflow:hidden}.sheetHead{align-items:flex-start;padding
 dialog form,dialog .content,.loading form{display:grid;gap:18px;margin-top:23px;grid-template-columns:minmax(0,1fr)}
 dialog label{display:grid;gap:8px;font-weight:550;font-size:13px;min-width:0}
 dialog label input,dialog label select{width:100%;font-size:14px}
+.removalFile{align-items:flex-start}.removalFile p{font-weight:550;overflow-wrap:anywhere}.removalFile small{display:block;margin-top:4px}
+dialog .deleteChoice{grid-template-columns:18px minmax(0,1fr);align-items:center;gap:5px 11px;padding:15px;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:14px}
+dialog .deleteChoice input{width:18px;height:18px;margin:0;padding:0;cursor:pointer;accent-color:var(--danger)}
+.deleteChoice small{grid-column:2;font-size:13px;line-height:1.45;font-weight:400}
+.deleteChoice:has(:checked){background:#fff5f3;color:var(--danger);border-color:#f1b4ac}.deleteChoice:has(:checked) small{color:#97372d}
+.removalActions button{min-height:42px}.removalActions .danger{flex:1 0 auto}.danger.destructive{background:var(--danger);color:white}.danger.destructive:hover{background:#96211b}
+@media(max-width:370px){.removalActions button{font-size:13px;padding-inline:8px}}
 dialog p,dialog span{overflow-wrap:anywhere}.content>.between,form>.between{font-size:13px}.between span:last-child{text-align:right;max-width:67%}.between .muted{flex:none}
 .content .stateLabel{font-size:14px}.content .track{height:8px;max-width:none}.content .edit{background:#f4f5f1;padding:16px;white-space:normal}
 .links{flex-wrap:wrap}.links>*{flex:1}.links a{border:1px solid var(--line);font-size:13px}.links:empty{display:none}
@@ -310,10 +317,34 @@ function draw(){
  $('.readout').style.left=x>.5?'-139px':'7px';$('.readout').innerHTML=new Date(p[0]).toLocaleTimeString()+'<div>↑ '+bytes(p[2],true)+'</div><span>↓ '+bytes(p[1],true)+'</span>'};
  plot.onpointerleave=()=>$('.cursor').hidden=true;
 }
+function fileKind(name){
+ const n=name.toLowerCase().replace(/\.(?:torrent|!qb)$/,'');
+ if(/\.(?:mp4|mkv|avi|m4v|mov|wmv|webm|flv|vob|mpe?g|m2ts|mts|ts|ogv|3gp|dcp)$/.test(n))return 'Video';
+ if(/\.(?:flac|mp3|wav|ogg|opus|m4a|aac|alac|aiff?|wma|ape|dsf)$/.test(n))return 'Audio';
+ if(/\.(?:iso|img|dmg|nrg|vhdx?)$/.test(n))return 'Disc image';
+ if(/\.(?:zip|rar|tar|7z|gz|tgz|bz2|xz|zst|cbz|cbr)$/.test(n))return 'Archive';
+ if(/\.(?:png|jpe?g|heic|webp|gif|tiff?|avif)$/.test(n))return 'Image';
+ if(/\.(?:pdf|e?pub|mobi|txt|docx?|rtf|srt|ass|vtt)$/.test(n))return 'Document';
+ const tags=n.replace(/[^a-z0-9]+/g,' ');
+ if(/\b(?:movie|[248]k|(?:480|576|720|1080|1440|2160|4320)[pi]|[xh]26[45]|hevc|av1|blu ?ray|bdrip|web ?(?:dl|rip)|s\d{1,3}e\d{1,4}|mkv|mp4)\b/.test(tags))return 'Video';
+ if(/\b(?:flac|mp3|alac|lossless)\b/.test(tags))return 'Audio';
+ return 'Torrent';
+}
 function fileArt(t){
- const ext=/\.iso$/i.test(t.name)?'ISO':/flac|mp3/i.test(t.name)?'AUD':/movie|2160p|1080p|4k|mkv|mp4/i.test(t.name)?'VID':/zip|rar|tar|7z/i.test(t.name)?'ZIP':'BT';
- const ink={ISO:'#556674',VID:'#e55720',AUD:'#377760',ZIP:'#885830',BT:'#292d27'}[ext];
- return `<svg aria-hidden="true" class="file" viewBox="0 0 34 40"><path d="M5 2h16l9 9v24q0 3-3 3H7q-3 0-3-3V5q0-3 1-3Z" fill="#fafbf9" stroke="#c7cbc4"/><path d="M21 2v7q0 2 2 2h7" stroke="#c7cbc4" fill="#e7ebe3"/><path d="M9 11h7M9 15h13" stroke="#c9cdc6" stroke-width="1.3"/><rect x="1" y="19" width="26" height="13" rx="2.2" fill="${ink}"/><text x="14" y="28.6" fill="white" text-anchor="middle">${ext}</text></svg>`
+ const kind=fileKind(t.name);
+ const [ink,bg,path]={
+  Video:['#df4e17','#ffede4',''],
+  Audio:['#137354','#e1f3e9',paths.music],
+  'Disc image':['#42609c','#e8eef9',paths.disc],
+  Archive:['#995807','#fff0d5',paths.box],
+  Image:['#8050ae','#f1eafb','M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8a1.5 1.5 0 1 0 0 .01'],
+  Document:['#556573','#e9edf0','M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h6'],
+  Torrent:['#50554d','#edefeb','M3 8h18v12H3zM3 8V5h7l2 3M12 11v6m-3-3 3 3 3-3']
+ }[kind];
+ const mark=kind==='Video'
+  ? '<rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/>'
+  : '<path transform="translate(6 6)" d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+ return '<svg class="file" role="img" aria-label="'+kind+'" viewBox="0 0 36 36" style="color:'+ink+'"><title>'+kind+'</title><rect width="36" height="36" rx="9" fill="'+bg+'"/>'+mark+'</svg>';
 }
 function state(t){
  const [cls,sym]=({Downloading:['down','arrowDown'],Seeding:['up','arrowUp'],Paused:['muted','pause'],Error:['bad','error']})[t.state]||['muted','activity'];
@@ -396,7 +427,7 @@ function simulate(op,p){
  let t=data.torrents.find(t=>t.hash===p.hash),f=data.filters.find(f=>f.id===p.id);
  if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
  if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
- if(op==='remove'){data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
+ if(op==='remove'){if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
  if(op==='rss'){data.rss={...data.rss,...p,configured:true,checked:Date.now()/1000}}
  if(op==='cleanup')t.cleanup={...t.cleanup,...p};
  if(op==='toggle')f.enabled=p.enabled;
@@ -439,6 +470,29 @@ function editLimit(t){
  })
 }
 
+function askRemove(t){
+ modal('Remove torrent?',
+  '<div class="flex removalFile">'+fileArt(t)+'<div class="copy"><p>'+esc(t.name)+'</p><small>'+bytes(t.size)+' · '+esc(t.state)+'</small></div></div>'+
+  (t.cleanup?'<p class="warn">Removing now stops seeding. Check your tracker’s seeding requirements first.</p>':'')+
+  '<label class="deleteChoice"><input id="deleteFiles" type="checkbox" autocomplete="off" aria-describedby="deleteHint"><span>Also delete files from disk</span>'+
+  '<small id="deleteHint" aria-live="polite">Only the torrent will be removed from qBittorrent. Your files will stay on disk.</small></label>'+
+  '<div class="links removalActions"><button data-act="close">Cancel</button><button id="confirmRemove" class="danger">Remove torrent</button></div>');
+ const choice=$('#deleteFiles'),hint=$('#deleteHint'),confirm=$('#confirmRemove');
+ const keepText=hint.textContent;
+ choice.checked=false;
+ choice.onchange=()=>{
+  hint.textContent=choice.checked?'This deletes all downloaded files for this torrent, including partial downloads. You can’t undo this in Bountix.':keepText;
+  confirm.textContent=choice.checked?'Remove and delete files':'Remove torrent';
+  confirm.classList.toggle('destructive',choice.checked);
+ };
+ confirm.onclick=()=>{
+  const current=data.torrents.find(row=>row.hash===t.hash);
+  if(!current||current.added!==t.added||current.name!==t.name)return msg('This transfer changed. Close this panel and select it again.');
+  const deleteFiles=choice.checked;
+  mutate('remove',{hash:t.hash,added:t.added,deleteFiles},deleteFiles?'Torrent and file deletion requested':'Removal requested · Files kept');
+ };
+}
+
 function act(action,id){
  const t=data.torrents.find(t=>t.hash===id),f=data.filters.find(f=>f.id===+id);
  switch(action){
@@ -464,8 +518,8 @@ function act(action,id){
  case 'cleanup':if(t?.cleanup)editLimit(t);break;
  case 'managed':tracker='';view='Transfers';tab='All';query='TorrentLeech · Freeleech';renderPage();window.scrollTo(0,0);break;
  case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
- case 'ask':if(t)modal('Remove torrent?','<p>'+esc(t.name)+'</p>'+(t.cleanup?'<p class="warn">Removing now stops seeding, even if your target has not been reached. Check your tracker’s seeding requirements first.</p>':'')+'<p class="help">The downloaded files will stay on disk.</p><div class="links"><button data-act="close">Cancel</button><button class="danger" data-act="remove" data-id="'+esc(id)+'">Remove</button></div>');break;
- case 'pause':case 'resume':case 'remove':if(t)mutate(action,{hash:id},{pause:'Pause requested',resume:'Resume requested',remove:'Removal requested'}[action]);break;
+ case 'ask':if(t)askRemove(t);break;
+ case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;
  case 'toggle':if(f)mutate('toggle',{id:f.id,enabled:!f.enabled},f.enabled?'Filter disabled':'Filter enabled');break;
  case 'filter':if(f){
  const recent=data.releases.filter(r=>r.filter===f.name),linked=data.torrents.filter(t=>t.filter===f.name);

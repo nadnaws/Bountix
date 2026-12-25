@@ -37,6 +37,14 @@ git clone --depth 1 https://github.com/nadnaws/Bountix.git && sudo bash Bountix/
 
 </details>
 
+## Update an existing dashboard
+
+Run this on the Ubuntu server to update the interface and dashboard backend. It restarts only Bountix. Your credentials, automation rules, downloads, qBittorrent and autobrr stay in place. Refresh and sign in again.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash -s -- update
+```
+
 ## Uninstall or start over
 
 In your Ubuntu SSH session, **uninstall and reinstall** in one step. Type `REINSTALL` when prompted, then follow the usual setup.
@@ -65,7 +73,7 @@ Download [Bountix-Demo.html](./Bountix-Demo.html) and open it locally in a brows
 2. Choose the per-torrent ratio from a preset or type your own. Optionally require a minimum number of seed hours. Select **Pause new grabs** to check the feed without submitting any torrents. The first scan counts confirmed entries and skips the whole backlog.
 3. Choose **Add automatically** to watch the feed. Each activation takes a fresh baseline. Bountix checks the feed about every five minutes and deduplicates by TorrentLeech ID. New arrivals need an official HTTPS download link and an explicit full freeleech marker. The dashboard shows the most recent check and any problems.
 4. Select **Transfers → a managed torrent → Edit target** to change its ratio, add a minimum seed time or choose **Keep seeding** to disable automatic removal. Defaults apply to future grabs. Pausing RSS leaves current transfers and their cleanup rules intact.
-5. To stop early, choose **Remove** in the torrent details and confirm. Manual and automatic removal both leave the downloaded data on disk. Repeated downloads can fill the disk. Check available space before enabling this rule.
+5. To stop early, choose **Remove** in the torrent details and confirm. Automatic removal always keeps downloaded files. Manual removal keeps them unless you explicitly choose to delete them. Repeated downloads can fill the disk. Check available space before enabling this rule.
 
 Bountix polls TorrentLeech directly and passes accepted torrent files to qBittorrent. The regular autobrr filters are independent. Avoid duplicate rules for the same feed. Bountix recognizes structured freeleech fields, an exact Freeleech category/tag, a full freeleech percentage or a zero download volume factor. It ignores free text, file size and ambiguous flags. Unknown releases are skipped.
 
@@ -77,7 +85,7 @@ The private feed URL, rule, seen IDs, local tasks, and last 100 events are store
 
 ## Daily use
 
-- Transfers shows session traffic history, disk space and qBittorrent totals. The graph fills as the tab polls every four seconds. Press / to search. Select a transfer for tracker, filter, ratio and seeding details. Removal keeps files on disk.
+- Transfers shows session traffic history, disk space and qBittorrent totals. The graph fills as the tab polls every four seconds. Press / to search. Select a transfer for tracker, filter, ratio and seeding details. Select **Remove** to keep the files by default. To delete the torrent's downloaded data too, check **Also delete files from disk** and select **Remove and delete files**. This applies to all files in that torrent, including partial downloads. Check for files used by other torrents before deleting.
 - Automation shows per-filter upload and ratio across currently linked torrents. New Bountix filters use a tag. Existing rules without tags may link through a unique exact release name and one approved qBittorrent action within three minutes of the add time. These links are labeled inferred. They can still be wrong. Renamed torrents or missing history may remain unlinked. Use unique filter names.
 - Activity shows autobrr actions from the latest 100 release records alongside recent local RSS events. Older results and removed transfers do not contribute a permanent historical ledger. Advanced credentials, tracker URLs and release download links are excluded from browser responses.
 - Only use content and trackers you have permission to access and share.
