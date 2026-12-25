@@ -139,6 +139,7 @@ class TorrentLeech:
         self.client = hashlib.sha256(client.encode()).hexdigest()
         self.lock = threading.RLock()
         self.setup_lock = threading.Lock()
+        self.partial_missing = {}
         self.failure = self.monitor_error = ""
         self.status = {}
         self.refresh_at = 0
@@ -462,10 +463,16 @@ class TorrentLeech:
 
         def priorities():
             files = self.qb.call("torrents/files?hash="+key)
-            if not files or any(type(f.get("index")) is not int or f["index"]<0
-                                or f.get("priority") not in (0,1,6,7) for f in files):
-                raise Invalid("Cannot safely save this file selection.")
-            return {str(f["index"]):f["priority"] for f in files}
+            result = {}
+            for f in files:
+                index, priority = f.get("index"), f.get("priority")
+                if (type(index) is not int or index<0 or str(index) in result
+                        or type(priority) is not int or priority not in (0,1,6,7)):
+                    raise Invalid("Cannot safely save this file selection.")
+                result[str(index)] = priority
+            if not result:
+                raise Invalid("No files found. Wait for metadata and retry.")
+            return result
 
         def apply(target):
             current = priorities()
@@ -611,7 +618,14 @@ class TorrentLeech:
                 for s in (t.get("tags") or "").split(","):
                     if s.strip().startswith("bountix-tl-"):
                         by_tag.setdefault(s.strip(),[]).append(t)
-            stale = protected - {(t["hash"],t.get("added_on")) for t in rows}
+            # qBittorrent can briefly return a partial or empty list on startup.
+            # Drop confirmed replacements immediately, but allow ten minutes for
+            # missing transfers to reappear before discarding their priorities.
+            now = time.monotonic()
+            missing = protected - {(t["hash"],t.get("added_on")) for t in rows}
+            self.partial_missing = {pair:self.partial_missing.get(pair,now) for pair in missing}
+            stale = [pair for pair,since in self.partial_missing.items()
+                     if now-since >= 600 or by_id.get(pair[0],{}).get("added_on",0)>0]
             if stale:
                 with self.db() as db:
                     db.executemany("DELETE FROM partial WHERE client=? AND hash=? AND added=?",

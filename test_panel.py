@@ -60,6 +60,8 @@ class PanelTests(unittest.TestCase):
             b.change("uploadOnly",dict(ITEM,enabled=True))
         self.assertFalse(any(self.priorities.values()))
         restarted = TorrentLeech(self.rule.path,self.qb,self.auto,"test")
+        with patch.object(self.qb,"call",return_value=[]):
+            restarted.cleanup()
         rows = b.join({KEY:self.row},[],[])
         restarted.inspect({KEY:self.row},rows)
         self.assertTrue(rows[0]["uploadOnly"])
@@ -68,6 +70,18 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(self.priorities,original)
         restarted.upload_only(dict(ITEM,enabled=False))
         self.qb.action.assert_not_called()
+
+    def test_partial_selection_expires_only_after_sustained_absence(self):
+        self.partial_client()
+        self.rule.upload_only(dict(ITEM,enabled=True))
+        with patch.object(self.qb,"call",return_value=[]), patch("torrentleech.time.monotonic",side_effect=[10,609,610]):
+            self.rule.cleanup()
+            self.rule.cleanup()
+            with self.rule.db() as db:
+                self.assertTrue(db.execute("SELECT * FROM partial").fetchall())
+            self.rule.cleanup()
+            with self.rule.db() as db:
+                self.assertFalse(db.execute("SELECT * FROM partial").fetchall())
 
     def test_upload_only_rejects_stale_unverified_or_finished(self):
         self.partial_client()
