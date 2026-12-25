@@ -94,7 +94,7 @@ dialog::backdrop{background:#1f241f4d;backdrop-filter:blur(2px)}
 @keyframes slide{from{transform:translateX(36px);opacity:.65}}
 body:has(dialog[open]){overflow:hidden}.sheetHead{align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--line)}.sheetHead .icon{background:var(--fog)}.sheetHead h2{margin:auto 0}
 .kicker{color:var(--rust);gap:9px}.kicker:before{content:"";width:14px;height:3px;background:var(--orange)}
-dialog form,dialog .content,.loading form{display:grid;gap:18px;margin-top:23px;grid-template-columns:minmax(0,1fr)}
+dialog form,dialog .content{display:grid;gap:18px;margin-top:23px;grid-template-columns:minmax(0,1fr)}
 dialog label{display:grid;gap:8px;font-weight:550;font-size:13px;min-width:0}
 dialog label input,dialog label select{width:100%;font-size:14px}
 .removalFile{align-items:flex-start}.removalFile p{font-weight:550;overflow-wrap:anywhere}.removalFile small{display:block;margin-top:4px}
@@ -111,7 +111,7 @@ dialog p,dialog span{overflow-wrap:anywhere}.content>.between,form>.between{font
 input[type=file]{padding:12px;background:#fafbf8;border:1px dashed #bcbfb7}input::file-selector-button{border:none;background:#262723;color:white;padding:9px 11px;border-radius:5px;margin-right:10px;cursor:pointer}
 #toast{position:fixed;z-index:7;bottom:30px;left:50%;transform:translateX(-50%);color:white;background:#21231f;padding:13px 18px;font-size:13px;border-radius:8px;box-shadow:0 4px 17px #0002;max-width:90%;width:max-content}
 .error:empty{display:none}.error,#alerts:not(:empty){color:#ad3618;font-size:13px;background:#fff0e9;padding:12px;border-radius:7px}#alerts:not(:empty){margin-bottom:18px}
-.opening aside,.opening header,.opening .utility{display:none}.opening main{margin:0 auto}.loading{width:min(380px,100%);margin:15vh auto}.loading .brand{margin-left:0}.loading p{color:var(--muted);margin:12px 0}
+.opening aside,.opening header,.opening .utility{display:none}.opening main{margin:0 auto}
 
 @media(min-width:1560px){:root{--side:264px}.grid{padding:0 16px}.cell{font-size:13px}.entry{min-height:80px}}
 @media(max-width:1210px){:root{--side:208px}.grid{column-gap:9px;padding-inline:4px}.flex{gap:9px}.cell{font-size:11.5px}.levels{gap:30px}#monitor:not(:empty){padding:19px 19px 15px}.entry .name{font-size:13.5px}.entry .sub{font-size:11.5px}aside{padding-inline:12px}.totals b{font-size:11px}.totals .between{font-size:11.5px}.target{font-size:10px}}
@@ -137,7 +137,7 @@ header{margin-bottom:19px;position:relative}h1{font-size:31px}.primary{font-size
 #toast{bottom:calc(81px + env(safe-area-inset-bottom))}.foot{font-size:11px}.feed{padding:15px;margin-bottom:22px}.broadcast{height:36px;width:36px}.rssTitle{gap:4px;align-items:start;flex-direction:column}.rssTitle h2{font-size:20px}.rssTop .edit{padding:7px 10px;font-size:13px}
 .steps{grid-template-columns:1fr;padding:8px 0;margin:13px 0 10px}.stage{display:flex;padding:7px 0;border:none;align-items:center;justify-content:space-between;gap:10px}.stage+.stage{border:none}.stage b{font-size:13px;text-align:right}.stage .micro{font-size:10px}.feed .rail{display:grid;justify-content:start;gap:8px}.feed .down{justify-content:start;padding:4px 0}.run{font-size:11.5px}
 .ruleRow .cell{display:none}.ruleStats{display:block;font-size:11px;color:var(--muted);margin:6px 0 0}.eventRow .timestamp{display:none}.eventRow .sub{font-size:11px}.decision{font-size:12px}.eventMark,.ruleMark{width:30px;height:33px}.eventMark svg,.ruleMark svg{width:16px;height:16px}
-dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18px 18px 0 0;padding:24px 20px calc(26px + env(safe-area-inset-bottom))}dialog label input,dialog label select,.loading input{font-size:16px}dialog .primary{height:44px}dialog label{font-size:12px}
+dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18px 18px 0 0;padding:24px 20px calc(26px + env(safe-area-inset-bottom))}dialog label input,dialog label select{font-size:16px}dialog .primary{height:44px}dialog label{font-size:12px}
 .sheetHead{padding:15px 0 18px}.sheetHead h2{font-size:23px}.sheetHead .icon{height:36px;width:36px}.links button,.links a{height:42px}
 @keyframes slide{from{transform:translateY(35px);opacity:.45}}
 }
@@ -265,6 +265,58 @@ body aside,.dark body aside{background:linear-gradient(143deg,var(--rim),transpa
 .dark .source.on{background:#ffffff0e}.dark .readout{color:#161414}
 .dark .num{font-variant-numeric:tabular-nums}
 @media(max-width:700px){body.dark aside nav,body.dark aside:before{background:#090909c7}}
+
+.opening #light{display:none}
+.opening main.signIn{
+ display:grid;grid-template-columns:minmax(0,1fr);place-items:center;isolation:isolate;min-height:100vh;min-height:100dvh;
+ max-width:none;padding:calc(70px + env(safe-area-inset-top)) 24px calc(18vh + env(safe-area-inset-bottom));
+ overflow:hidden;background:var(--paper)
+}
+.signIn .switchTheme{position:absolute;top:calc(20px + env(safe-area-inset-top));right:clamp(18px,3vw,50px);color:var(--muted);width:42px;height:42px}
+.signIn .switchTheme svg{width:20px;height:20px}
+.access{width:min(100%,350px);min-width:0;z-index:1}
+.access h1{display:flex;align-items:center;justify-content:center;gap:.22em;font-size:clamp(43px,6vw,54px);letter-spacing:-.075em;font-weight:750;line-height:1;margin:0 0 44px}
+.access h1 svg{color:var(--orange);width:1.07em;height:1.07em}
+.access label{display:block;font-size:14px;font-weight:550;letter-spacing:-.015em;margin:0 0 9px 1px}
+.access .secret{position:relative}
+.access .secret>svg,.access .reveal{position:absolute;top:50%;transform:translateY(-50%);color:var(--muted)}
+.access .secret>svg{left:15px;pointer-events:none}
+.access .reveal{right:5px;width:40px;height:40px}
+.access input{display:block;width:100%;padding:0 48px 0 44px;background:var(--surface);border:1px solid color-mix(in srgb,var(--ink) 21%,var(--paper));font-size:16px;transition:border-color .18s,box-shadow .18s}
+.access input[type=password]{letter-spacing:.14em}
+.access input:focus{outline:0;border-color:var(--orange);box-shadow:0 0 0 3px color-mix(in srgb,var(--orange) 17%,transparent)}
+.access input[aria-invalid=true]{border-color:var(--danger)}
+.access input,.access .submit{border-radius:11px;height:52px}
+.access .submit{position:relative;display:flex;width:100%;margin-top:15px;background:var(--ink);color:var(--paper);font-size:15px;font-weight:600;letter-spacing:-.015em}
+.access .submit svg{position:absolute;right:18px;transition:transform .22s var(--curve)}
+.signIn .submit:hover{background:color-mix(in srgb,var(--ink) 90%,var(--paper));color:var(--paper)}
+.access .submit:hover svg{transform:translateX(3px)}
+.access .submit:disabled svg{visibility:hidden}
+.access .feedback{color:var(--danger);font-size:13px;margin-top:12px}
+.access .feedback:empty{display:none}
+.signIn .waves{position:absolute;inset:auto 0 0;height:min(30vh,340px);pointer-events:none;z-index:-1;
+ -webkit-mask:repeating-linear-gradient(90deg,#000 0 var(--bar,3px),transparent var(--bar,3px) var(--step,6px));
+ mask:repeating-linear-gradient(90deg,#000 0 var(--bar,3px),transparent var(--bar,3px) var(--step,6px))}
+.waves svg{width:100%;height:100%;overflow:visible}
+.waves .receive{fill:var(--orange)}
+.waves .send{fill:var(--trace);opacity:.84}
+@media(max-width:600px){
+ .signIn .waves{height:21svh;--bar:2px;--step:4px}
+ .access h1{margin-bottom:36px}
+}
+@media(max-height:540px){
+ .opening main.signIn{padding-block:56px}
+ .signIn .waves{display:none}
+ .access h1{font-size:36px;margin-bottom:22px}
+ .signIn .switchTheme{top:8px;right:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .access{animation:arrive .42s var(--curve) both}
+ .waves path{transform-origin:50% 62%;animation:signalIn .76s var(--curve) both}
+ .waves .send{animation-delay:90ms}
+ @keyframes arrive{from{opacity:0;transform:translateY(8px)}}
+ @keyframes signalIn{from{transform:scaleY(.04);opacity:0}}
+}
 </style></head><body class="opening">
 <div id="light" aria-hidden="true"></div><aside>
 <div class="brand"><button id="replay" title="Replay intro" aria-label="Bountix · Replay intro"><svg aria-hidden="true" viewBox="0 0 40 38" fill="currentColor"><path fill-rule="evenodd" d="M11 3h18c12 0 11 13 3 16 7 3 4 16-8 16H1L11 3Zm7 7-2 6h8c5 0 6-6 2-6Zm-4 12-2 6h9c5 0 7-6 2-6Z"/><path d="M2 3h6l-2 7H0Z"/></svg>Bountix</button></div>
@@ -651,6 +703,9 @@ Object.assign(paths,{
  moon:'M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z',
  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
  document:'M6 3h8l5 5v13H5V3zM14 3v6h5',folder:'M3 5h7l2 3h9v12H3z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ forward:'M4 12h16m-7-7 7 7-7 7',
+ eye:'M2 12Q12-4 22 12 12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ eyeOff:'M3 3l18 18M10 5c6-1 10 4 12 7l-3 4M6 7l-4 5q6 10 15 6M10 10a3 3 0 0 0 4 4',
  gauge:'M3 18a10 10 0 1 1 18 0H3Zm9-4 5-6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3'
 });
 let preference;
@@ -908,7 +963,7 @@ function act(action,id){
  tab='All';query='';$('.search input').value='';await mutate('new',{name,match,client},'Disabled filter created')});break;
  }}
 dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientY<b.top)dialog.close()}});
-let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(data&&view==='Transfers')draw()},120)});
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(data&&view==='Transfers'&&$('#dn'))draw()},120)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act],a');if(b?.dataset.act&&data)act(b.dataset.act,b.dataset.id)});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!dialog.open&&selecting){e.preventDefault();act('toggleSelect');return}
@@ -922,13 +977,65 @@ async function refresh(force=false){
  if(view==='History'&&Date.now()-historyCheck>60000&&!dialog.open){historyCheck=Date.now();loadPanel()}
  }catch(e){$('#alerts').textContent=e.message+' Retrying…';replaceIfChanged('#connection','Offline')}
 }
+
+function signIn(){
+ const dashboard=$('main'),page=document.createElement('main');
+ document.title='Sign in · Bountix';
+ page.className='signIn';
+ page.innerHTML=`
+ <button class="icon switchTheme" type="button"></button>
+ <form class="access" method="post" aria-label="Sign in">
+  <h1>${$('#replay').innerHTML}</h1>
+  <label for="password">Dashboard password</label>
+  <div class="secret">${icon('lock')}
+   <input id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="loginError" autocapitalize="none" spellcheck="false" ${demo?'readonly value="demo-only"':''}>
+   <button class="icon reveal" type="button" aria-controls="password"></button>
+  </div>
+  <p class="feedback" id="loginError" role="alert"></p>
+  <button class="submit" type="submit"><span>Sign in</span>${icon('forward')}</button>
+ </form>
+ <div class="waves" aria-hidden="true">
+  <svg viewBox="0 0 1440 260" preserveAspectRatio="none">
+   <path class="send" d="M0 162C180 45 253 248 451 192S696 139 785 158C1014 212 1075 -63 1277 107Q1352 173 1440 146V190C1240 251 1190 12 1050 116S849 186 785 166C594 109 514 299 338 225S126 80 0 220Z"/>
+   <path class="receive" d="M0 106C150 -76 255 61 382 144S605 170 731 160C915 138 952 282 1123 198S1306 23 1440 64V155C1322 82 1256 149 1123 216S895 144 731 167C479 208 486 259 274 141S100 135 0 187Z"/>
+  </svg>
+ </div>`;
+ dashboard.replaceWith(page);
+ const mode=$('.switchTheme'),field=$('#password'),reveal=$('.reveal'),form=$('.access'),submit=$('.submit'),error=$('#loginError');
+ function syncMode(){
+  mode.innerHTML=$('#theme').innerHTML;
+  mode.title=$('#theme').title;mode.setAttribute('aria-label',mode.title)
+ }
+ mode.onclick=()=>{theme(!isDark());syncMode()};syncMode();
+ function showPassword(visible){
+  field.type=visible?'text':'password';
+  reveal.innerHTML=icon(visible?'eyeOff':'eye');
+  reveal.title=visible?'Hide password':'Show password';
+  reveal.setAttribute('aria-label',reveal.title)
+ }
+ showPassword(false);
+ reveal.onclick=()=>showPassword(field.type==='password');
+ field.oninput=()=>{error.textContent='';field.removeAttribute('aria-invalid')};
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(submit.disabled)return;
+  if(demo){page.replaceWith(dashboard);start();intro();return}
+  submit.disabled=true;submit.querySelector('span').textContent='Signing in…';
+  error.textContent='';showPassword(false);
+  try{await request('login',{password:field.value});location.reload()}
+  catch(err){
+   submit.disabled=false;submit.querySelector('span').textContent='Sign in';
+   error.textContent=err.message;
+   if(err.message==='Incorrect password.'){field.setAttribute('aria-invalid','true');field.select()}
+   field.focus()
+  }
+ }
+}
 async function start(){
  if(demo){record();renderPage();return}
  let session;try{session=await request('session')}catch(e){$('#alerts').textContent=e.message;setTimeout(start,5000);return}
- if(!session.ok){
- $('main').innerHTML='<div class="loading"><div class="brand">'+$('#replay').innerHTML+'</div><h1>Sign in to Bountix</h1><p>Enter your dashboard password.</p><form><input aria-label="Password" autocomplete="current-password" type="password" required><button class="primary">Sign in</button><div class="error"></div></form></div>';
- $('form').onsubmit=async e=>{e.preventDefault();try{await request('login',{password:$('input').value});location.reload()}catch(err){$('.error').textContent=err.message}};return}
- $('#alerts').textContent='Connecting to your seedbox…';
+ if(!session.ok)return signIn();
+ $('#alerts').textContent='';
  async function poll(){if(!document.hidden)await refresh();setTimeout(poll,4000)}poll()
 }
 const motionOff=matchMedia('(prefers-reduced-motion: reduce)');
