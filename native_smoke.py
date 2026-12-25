@@ -241,7 +241,8 @@ def partial_test(root):
         t=row()
         print("partial",[(k,t.get(k)) for k in ("state","progress","amount_left","size","total_size","completed","completion_on","downloaded")],files(),pieces(),flush=True)
     wait_for(lambda:q("torrents/info?hashes="+key),"partial torrent added")
-    time.sleep(1)
+    wait_for(lambda:row()["state"] in ("stalledDL","downloading") and
+             row()["progress"]==.5 and pieces()==[2,0],"qBittorrent verified one of two pieces")
     report()
     assert pieces()==[2,0]
     port=q("app/preferences")["listen_port"]
@@ -279,9 +280,9 @@ def partial_test(root):
     item=dict(hash=key,added=row()["added_on"])
     other={t["hash"] for t in q("torrents/info") if t["hash"]!=key}
     b.change("uploadOnly",dict(item,enabled=True))
-    time.sleep(1)
     def view():
         return next(t for t in b.state()["torrents"] if t["hash"]==key)
+    wait_for(lambda:view().get("uploadOnly"),"dashboard displays upload only")
     t=view()
     assert t.get("uploadOnly") and t["progress"]==.5 and t["size"]==32768, (t["state"],t["progress"],t["size"])
     assert all(t["state"] not in ("pausedDL","stoppedDL") for t in q("torrents/info") if t["hash"] in other)
@@ -290,8 +291,8 @@ def partial_test(root):
     exercise()
     b.change("uploadOnly",dict(item,enabled=False))
     assert files()[0]["priority"]==1
-    wait_for(lambda:view()["state"]=="Downloading" and not view().get("savedSelection"),"restored download state")
-    time.sleep(1)
+    wait_for(lambda:view()["state"]=="Downloading" and view()["progress"]==.5 and
+             not view().get("savedSelection"),"restored download state")
     report()
     assert pieces()==[2,0]
     print("PASS partial restored")
