@@ -30,8 +30,10 @@ if [[ ${1:-} == --update ]]; then
     exit 1
   fi
   /usr/bin/python3 -I -B -c 'import sys;sys.path.insert(0,".");import bountix'
+  echo "Checking autobrr permissions for indexers and IRC…"
+  /usr/bin/python3 -I -B provision.py upgrade-tracker
   backup=$(mktemp -d /opt/bountix/.previous.XXXXXXXX)
-  files=(index.html bountix.py torrentleech.py)
+  files=(index.html bountix.py torrentleech.py provision.py)
   for file in "${files[@]}"; do cp -p "/opt/bountix/$file" "$backup/"; done
   trap 'rm -rf -- "$backup"' EXIT
   if install -m 0644 "${files[@]}" /opt/bountix/ && systemctl restart bountix.service &&
@@ -63,6 +65,7 @@ install -d -m 0755 /opt/bountix
 install -d -m 0700 /etc/bountix
 install -m 0644 index.html bountix.py torrentleech.py configure.py provision.py /opt/bountix/
 if [[ $# -eq 1 ]]; then
+  /usr/bin/python3 -I -B provision.py upgrade-tracker
   install -m 0644 setup.sh /opt/bountix/
   install -m 0755 bountix-cli /usr/local/bin/bountix
 else

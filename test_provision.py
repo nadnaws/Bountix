@@ -61,6 +61,26 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(len(salt), 16)
         self.assertEqual(key, hashlib.pbkdf2_hmac('sha512', b'fixture', salt, 100000, 64))
 
+    def test_upgrade_existing_permissions_once(self):
+        setup.save(setup.STATE, dict(self.state,token="old"))
+        setup.save(bountix.CONFIG, dict(auto="http://127.0.0.1:7474",token="old"))
+        api = Mock(side_effect=[{},{"data":{"key":"tracker"}}])
+        with patch.object(setup,"session_api",return_value=api):
+            setup.upgrade_tracker()
+            setup.upgrade_tracker()
+        self.assertEqual(api.call_count,2)
+        self.assertEqual(api.call_args.args[1]["scopes"],["indexers:write","irc:write"])
+        cfg=json.loads(bountix.CONFIG.read_text())
+        self.assertEqual((cfg["token"],cfg["tracker_token"]),("old","tracker"))
+        self.assertNotIn("auto_password",cfg)
+
+    def test_upgrade_skips_external_autobrr(self):
+        setup.save(setup.STATE, dict(self.state,token="old"))
+        setup.save(bountix.CONFIG, dict(auto="https://other.example",token="old"))
+        with patch.object(setup,"session_api") as api:
+            setup.upgrade_tracker()
+            api.assert_not_called()
+
     def test_fresh_link(self):
         api = Mock(side_effect=[None, {}, None, {'key':'test-token'}, None, {}])
         with patch.object(setup, 'session_api', return_value=api), \
@@ -69,7 +89,7 @@ class SetupTests(unittest.TestCase):
             setup.link(self.state)
         self.assertEqual([args.args[0] for args in api.call_args_list],
                          ['auth/onboard','auth/onboard','auth/login','keys','downloaders/test','downloaders'])
-        self.assertEqual(api.call_args_list[3].args[1]['scopes'], ['downloaders:read','filters:write','releases:read'])
+        self.assertEqual(api.call_args_list[3].args[1]['scopes'], ['downloaders:read','filters:write','releases:read','indexers:write','irc:write'])
         self.assertEqual(api.call_args_list[-1].args[1]['password'], 'qb-test')
         cfg = json.loads(bountix.CONFIG.read_text())
         self.assertNotIn('auto_password', cfg)

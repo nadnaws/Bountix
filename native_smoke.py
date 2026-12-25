@@ -122,8 +122,18 @@ def run(root):
             b.cfg["password"]=pw
         print("qBittorrent",b.qb.call("app/version"))
         state=dict(auto_password=secrets.token_hex(20),password=pw)
+        # Simulate the pre-IRC installer and its original limited API token.
+        provision.SCOPES=["downloaders:read","filters:write","releases:read"]
         provision.connect(state,provision.session_api(b.cfg["auto"]))
-        print("PASS scoped API key and registered client")
+        state.pop("native_tracker",None)
+        provision.save(provision.STATE,state)
+        provision.save(b.CONFIG,b.cfg)
+        # The isolated fixture launches the two daemons directly, without systemd.
+        provision.verify_listener=lambda name,port: None
+        provision.upgrade_tracker()
+        b.cfg.update(json.loads(b.CONFIG.read_text()))
+        assert b.cfg.get("tracker_token")
+        print("PASS migrated scoped API key and registered client")
         client=b.clients(b.autobrr("downloaders"))[0]["id"]
         def api(path,payload=None,method="GET"):
             try:
@@ -134,9 +144,11 @@ def run(root):
                     print(re.sub(r"[A-Za-z0-9_-]{16,}","[redacted]",exc.read(350).decode(errors="replace")))
                 raise
         rule=tl.TorrentLeech(root/"test.db",b.qb,api,"test")
-        p=dict(key=secrets.token_hex(10),nick="local_bot",client=client,enabled=False,target=2,hours=0)
+        p=dict(key=secrets.token_hex(10),nick="local_bot",client=client,enabled=True,target=2,hours=0)
         try:
-            rule.setup(p)
+            b.rss=rule
+            b.change("torrentleech",p)
+            assert rule.details(rule.current())["enabled"]
         except Exception:
             row=rule.current()
             if row.get("fid"):
@@ -151,7 +163,8 @@ def run(root):
         finally:
             net=rule.sources()[1] or {}
             print("Connected",net.get("connected"),"channels",[(c["name"],c.get("state"),c.get("monitoring")) for c in net.get("channels") or []])
-        rule.setup(dict(p,enabled=True))
+        rule.setup(dict(enabled=False,target=2,hours=0))
+        rule.setup(dict(enabled=True,target=2,hours=0))
         assert rule.status_info(rule.current())["live"]
         announce.set()
         try:
@@ -166,6 +179,11 @@ def run(root):
         rule.cleanup()
         assert rule.inspect({torrents[0]["hash"]:torrents[0]},torrents)[0]["enabled"]
         assert torrents[0]["cleanup"]["target"]==2
+        view=b.state()
+        assert p["key"] not in json.dumps(view)
+        assert view["rss"]["live"] and view["torrents"][0]["cleanup"]["target"]==2
+        assert not view["filters"]
+        print("PASS Bountix state and private key redaction")
         rule.setup(dict(p,enabled=False))
         assert not rule.details(rule.current())["enabled"]
         assert len(tl.items(api("filters")))==1
@@ -173,6 +191,16 @@ def run(root):
     finally:
         for proc in clients:
             proc.terminate()
+        for proc in clients:
+            try:
+                proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        out.close()
+        server.shutdown()
+        server.server_close()
+        listener.close()
 
 if __name__=="__main__":
     with tempfile.TemporaryDirectory() as folder:

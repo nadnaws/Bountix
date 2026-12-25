@@ -1,187 +1,151 @@
 import json
-from datetime import datetime,timezone
-from email.utils import formatdate
 from tempfile import TemporaryDirectory
 import time
 import unittest
 from unittest.mock import Mock,patch
-
 import bountix
-from torrentleech import RSS,Invalid,parse,ready,limits,address,approved_ids
+from torrentleech import TorrentLeech,Invalid,ready,limits,key_from,SERVER,CHANNEL,MACRO
 
-URL="https://rss.torrentleech.org/synthetic-token"
 KEY="f"*40
-SET=dict(feed=URL,enabled=True,target=2,hours=0)
-SEED=dict(hash=KEY,added_on=int(time.time()),name="Demo",state="uploading",ratio=2,downloaded=100,
+SET=dict(key="a"*20,nick="test_bot",client=4,enabled=True,target=2,hours=0)
+SEED=dict(hash=KEY,name="Demo",state="uploading",ratio=2,downloaded=100,
           uploaded=200,progress=1,amount_left=0,seeding_time=3600)
 
-def item(n,flag="<freeleech>true</freeleech>",extra=""):
-    return f'<item><title>Freeleech</title><link>https://www.torrentleech.org/rss/download/{n}/private/test.torrent</link>{flag}{extra}</item>'
 
-def feed(*items):
-    return ("<rss><channel>"+''.join(items)+"</channel></rss>").encode()
+class Auto:
+    def __init__(self):
+        self.idx=[]
+        self.net=[]
+        self.f={}
+        self.events=[]
+        self.broken=False
+
+    def __call__(self,path,p=None,method="GET"):
+        if method=="GET":
+            return {"downloaders":[dict(id=4,type="QBITTORRENT",enabled=True)],
+                    "filters":[self.f] if self.f else [],"indexer":self.idx,
+                    "irc":self.net,"filters/9":self.f}[path]
+        self.events.append((path,method))
+        if path=="indexer":
+            self.idx.append(dict(p,id=8))
+        elif path=="irc":
+            self.net.append(dict(p,id=1,connected=True))
+            self.net[0]["channels"][0]["monitoring"]=True
+        elif path=="filters":
+            self.f=dict(p,id=9)
+            return {"data":self.f}
+        elif path=="filters/9":
+            self.f=dict(p,indexers=self.idx,freeleech=not self.broken)
+        elif path=="filters/9/enabled":
+            self.f.update(p)
+        else:
+            raise AssertionError(path)
 
 
-class RSSCases(unittest.TestCase):
+class NativeCases(unittest.TestCase):
     def setUp(self):
         temp=TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path=temp.name+"/data.db"
         self.q=Mock()
-        self.source=feed(item(1))
-        self.reader=Mock(side_effect=lambda url:(self.source if url==URL else b"d4:infoee",{}))
-        self.auto=Mock(return_value={"data":[]})
-        self.rule=RSS(self.path,self.q,self.reader,self.auto,"local")
-        self.rule.setup(SET)
-
-    def poll(self,*items):
-        with self.rule.db() as db:
-            db.execute("UPDATE rule SET checked=0")
-        self.source=feed(item(1),*items)
-        self.rule.intake()
+        self.auto=Auto()
+        self.rule=TorrentLeech(self.path,self.q,self.auto,"local")
 
     def managed(self):
-        self.poll(item(2))
-        tag=self.q.call.call_args.args[1]["tags"]
+        self.rule.setup(SET)
+        tag=self.auto.f["actions"][0]["tags"].replace(MACRO,"89")
         t=dict(SEED,tags=tag,added_on=int(time.time()))
         self.q.call.return_value=[t]
         self.rule.cleanup()
         self.q.action.assert_not_called()
         return t
 
-    def test_one_minute_poll_and_deduplication(self):
-        with self.rule.db() as db:
-            db.execute("UPDATE rule SET checked=1000, since=1000")
-        self.reader.reset_mock()
-        self.source = feed(item(1), item(2))
-        with patch("torrentleech.time.time") as clock:
-            clock.return_value = 1059.99
-            self.rule.intake()
-            self.reader.assert_not_called()
-            clock.return_value = 1060
-            self.rule.intake()
-            self.q.call.assert_called_once()
-            self.assertEqual(self.rule.next_poll_delay(), 60)
-            clock.return_value = 1067
-            restarted = RSS(self.path, self.q, self.reader, self.auto, "local")
-            self.assertEqual(restarted.next_poll_delay(), 53)
-            clock.return_value = 1120
-            restarted.intake()
-            self.assertEqual(sum(c.args[0] == URL for c in self.reader.call_args_list), 2)
-            self.q.call.assert_called_once()
-
-    def test_paused_rule_does_not_poll(self):
-        self.rule.setup(dict(SET, enabled=False))
-        self.reader.reset_mock()
-        self.poll(item(2))
-        self.reader.assert_not_called()
-        self.assertEqual(self.rule.next_poll_delay(), 60)
-
-    def test_feed_url(self):
-        self.assertEqual(address("synthetic-token"),URL)
-        for url in ["https://rss.torrentleech.org.example.org/key12345","https://user@rss.torrentleech.org/abcdefgh",
-                    "http://rss.torrentleech.org/abcdefgh","https://localhost/abcd1234","https://example.org:443/abcdefgh"]:
-            with self.assertRaises(Invalid): address(url)
-        for raw in [feed(item(42).replace("www.torrentleech.org","example.net")),b'<!DOCTYPE rss><rss/>',b'<html/>']:
-            with self.assertRaises(Invalid): parse(raw)
-
-    def test_initial_and_repeat(self):
-        self.q.call.assert_not_called()
-        self.poll(item(2),item(2))
-        self.poll(item(2))
-        self.q.call.assert_called_once()
-        args=self.q.call.call_args
-        self.assertEqual(args.args[0],"torrents/add")
-        self.assertTrue(args.args[1]["tags"].startswith("bountix-tl-"))
-        self.assertEqual(args.kwargs["file"],b"d4:infoee")
-        self.assertNotIn("synthetic-token",json.dumps(self.rule.inspect({},[])))
-
-    def test_only_verified(self):
-        self.poll(item(2,""),item(3,"<freeleech>0</freeleech>"),
-                  item(4,'<attr name="downloadvolumefactor" value="0.5"/>'),
-                  item(5,"<freeleech>1</freeleech><freeleech_percent>50</freeleech_percent>"),
-                  item(6,"<category>Freeleech</category>"),
-                  item(7,extra="<pubDate>"+formatdate(time.time()-86400)+"</pubDate>"))
-        self.q.call.assert_called_once()
-        self.assertIn("/6/",self.reader.call_args.args[0])
-
-    def test_irc_fallback(self):
-        now=datetime.now(timezone.utc).isoformat()
-        r=dict(indexer=dict(identifier="torrentleech"),implementation="IRC",torrent_id="7",freeleech=True,timestamp=now)
-        self.auto.return_value=dict(data=[r,dict(r,torrent_id="8"),dict(r,torrent_id="9",implementation="rss")])
-        self.poll(item(7,""),item(8,"<freeleech>0</freeleech>"),item(9,""))
-        self.q.call.assert_called_once()
-        self.assertIn("/7/",self.reader.call_args.args[0])
-        self.assertFalse(approved_ids([dict(r,freeleech=False)],time.time()))
-
-    def test_late_irc_confirmations_survive_restart_and_add_once(self):
-        self.rule.setup(dict(SET,feed='synthetic-token'))
-        self.poll(item(2,""),item(3,""))
-        self.q.call.assert_not_called()
-        self.assertIn("2 awaiting confirmation",self.rule.inspect({},[])[0]["note"])
-        self.rule=RSS(self.path,self.q,self.reader,self.auto,"local")
-        self.auto.return_value={"data":[dict(indexer=dict(identifier="torrentleech"),
-            implementation="IRC",torrent_id=n,freeleech=True,timestamp=datetime.now(timezone.utc).isoformat())
-            for n in ("1","2","3")]}
-        self.poll(item(2,""))
-        self.q.call.assert_called_once()
-        self.poll(item(2,""),item(3,""))
-        self.poll(item(2,""),item(3,""))
-        self.assertEqual(self.q.call.call_count,2)
-        self.assertIn("0 awaiting confirmation", self.rule.inspect({},[])[0]["note"])
-
-    def test_update_preserves_old_seen_ids_and_rule(self):
-        with self.rule.db() as db:
-            db.execute("DROP TABLE pending")
-            db.execute("INSERT INTO seen VALUES('42')")
-        self.rule=RSS(self.path,self.q,self.reader,self.auto,"local")
-        self.poll(item(42),item(43,""))
-        self.q.call.assert_not_called()
-        self.assertIn("1 awaiting confirmation",self.rule.inspect({},[])[0]["note"])
-        self.assertEqual(self.rule.inspect({},[])[0]["target"],SET["target"])
-
-    def test_pending_deadline_never_extends(self):
-        with patch("torrentleech.time.time") as clock:
-            clock.return_value=1000
-            self.poll(item(8,""),item(9,""))
-            clock.return_value=1540
-            self.poll(item(8,""),item(9,""))
-            clock.return_value=1600
-            self.poll(item(8),item(9,""))
-            self.q.call.assert_called_once()
-            clock.return_value=1660
-            self.poll(item(8),item(9))
-            self.assertIn("1 skipped",self.rule.inspect({},[])[0]["note"])
-            self.q.call.assert_called_once()
-
-    def test_negative_marker_and_pause_cancel_pending(self):
-        self.poll(item(2,""),item(3,""))
-        self.poll(item(2,"<freeleech>false</freeleech>"),item(3,""))
-        self.poll(item(2),item(3,""))
-        self.rule.setup(dict(SET,enabled=False))
-        self.source=feed(item(1))
+    def test_source_and_filter(self):
         self.rule.setup(SET)
-        self.poll(item(2),item(3))
+        self.assertEqual(self.auto.events,[("indexer","POST"),("irc","POST"),("filters","POST"),
+                                          ("filters/9","PUT"),("filters/9/enabled","PUT")])
+        self.assertTrue(self.auto.f["freeleech"])
+        self.assertEqual(self.auto.f["announce_types"],["NEW"])
+        self.assertEqual(self.auto.f["indexers"][0]["implementation"],"irc")
+        self.assertEqual(self.auto.idx[0]["settings"]["rsskey"],SET["key"])
+        self.assertEqual(self.auto.net[0]["server"],SERVER)
+        self.assertEqual(self.auto.net[0]["channels"][0]["name"],CHANNEL)
+        self.assertEqual(self.auto.f["actions"][0]["client_id"],4)
+        self.assertTrue(self.auto.f["actions"][0]["tags"].endswith(MACRO))
+        info=self.rule.inspect({},[])[0]
+        self.assertTrue(info["live"])
+        self.assertNotIn(SET["key"],json.dumps(info))
         self.q.call.assert_not_called()
 
-    def test_markerless_feed_status_and_api_outage(self):
-        self.auto.side_effect=ValueError("private-token")
-        self.source=feed(item(1,""),item(2,""))
-        with self.rule.db() as db:
-            db.execute("UPDATE rule SET checked=0")
-        self.rule.intake()
-        note=self.rule.inspect({},[])[0]["note"]
-        self.assertIn("2 in feed · 1 new · 1 awaiting confirmation",note)
-        self.assertIn("No feed markers. Could not read autobrr releases",note)
-        self.assertNotIn("private-token",note)
-        self.q.call.assert_not_called()
-
-    def test_pause_and_reenable(self):
-        self.rule.setup(dict(SET,enabled=False))
-        self.poll(item(2))
+    def test_pause_and_resume(self):
         self.rule.setup(SET)
-        self.poll(item(2))
-        self.q.call.assert_not_called()
+        self.rule.setup(dict(SET,enabled=False))
+        self.assertFalse(self.auto.f["enabled"])
+        self.rule.setup(SET)
+        self.assertEqual(self.auto.events.count(("filters","POST")),1)
+        self.assertTrue(self.auto.f["enabled"])
+
+    def test_never_enable_unrestricted_filter(self):
+        self.auto.broken=True
+        with self.assertRaises(Invalid):
+            self.rule.setup(SET)
+        self.assertFalse(self.auto.f["enabled"])
+        self.assertNotIn(("filters/9/enabled","PUT"),self.auto.events)
+
+    def test_no_link_if_irc_disconnected(self):
+        self.rule.setup(SET)
+        self.auto.net[0]["connected"]=False
+        status=self.rule.inspect({},[])[0]
+        self.assertTrue(status["enabled"])
+        self.assertFalse(status["live"])
+
+    def test_invalid_key_nick_client(self):
+        for changes in (dict(key="bad"),dict(key="<"+"b"*20+">"),dict(nick=""),dict(client=8)):
+            with self.assertRaises(Invalid):
+                self.rule.setup(dict(SET,**changes))
+        self.assertEqual(self.auto.events,[])
+        self.assertEqual(key_from("https://rss.torrentleech.org/"+"b"*20),"b"*20)
+
+    def test_existing_indexer_and_network(self):
+        self.auto.idx=[dict(id=8,identifier="torrentleech",implementation="irc",enabled=True)]
+        self.auto.net=[dict(server=SERVER,enabled=True,channels=[dict(name=CHANNEL,enabled=True)])]
+        self.rule.setup(dict(SET,key="",nick=""))
+        self.assertEqual(self.auto.events[0],("filters","POST"))
+
+    def test_migration_and_pending_legacy_task(self):
+        with self.rule.db() as db:
+            db.execute("CREATE TABLE rule(active INTEGER,target REAL,hours REAL,url TEXT)")
+            db.execute("INSERT INTO rule VALUES(1,3,2,'private')")
+            db.execute("INSERT INTO tasks VALUES(?,?,NULL,NULL,3,2,'9',?,1)",
+                       ("bountix-tl-old",self.rule.client,time.time()))
+        rule=TorrentLeech(self.path,self.q,self.auto,"local")
+        self.q.call.return_value=[dict(SEED,tags="bountix-tl-old",added_on=int(time.time()))]
+        rule.cleanup()
+        info=rule.inspect({},[])[0]
+        self.assertFalse(info["configured"])
+        self.assertEqual((info["target"],info["hours"]),(3,2))
+        self.assertNotIn("private",json.dumps(info))
+        with rule.db() as db:
+            self.assertEqual(db.execute("SELECT active FROM rule").fetchone()[0],0)
+            self.assertEqual(db.execute("SELECT hash FROM tasks").fetchone()[0],KEY)
+        self.assertFalse(self.auto.events)
+
+    def test_two_simultaneous_matches(self):
+        t=self.managed()
+        other=dict(t,hash="e"*40,tags=t["tags"][:-2]+"90",ratio=0)
+        self.q.call.return_value=[dict(t,ratio=0),other]
+        self.rule.cleanup()
+        with self.rule.db() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM tasks").fetchone()[0],2)
+
+    def test_no_rebind(self):
+        t=self.managed()
+        self.q.call.return_value=[]
+        self.rule.cleanup()
+        self.q.call.return_value=[dict(t,added_on=t["added_on"]+1)]
+        self.rule.cleanup()
+        with self.rule.db() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM tasks").fetchone()[0],0)
 
     def test_invalid_target(self):
         for value in [0,-1,None,True,"2",float("nan"),float("inf")]:
@@ -195,13 +159,12 @@ class RSSCases(unittest.TestCase):
 
     def test_restart_and_delete(self):
         t=self.managed()
-        rule=RSS(self.path,self.q,self.reader,self.auto,"local")
+        rule=TorrentLeech(self.path,self.q,self.auto,"local")
         self.q.call.side_effect=[[t],[t],[]]
         rule.cleanup()
         self.q.action.assert_called_once_with("remove",KEY)
         logs=rule.inspect({},[])[1]
         self.assertEqual(logs[0]["status"],"Removed")
-        self.assertEqual(logs[1]["status"],"Approved")
 
     def test_manual_override(self):
         t=self.managed()
