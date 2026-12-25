@@ -137,6 +137,27 @@ class SetupTests(unittest.TestCase):
              self.assertRaisesRegex(SystemExit, 'Unrecognized'):
             setup.classify_service('bountix-qb')
 
+    def test_unlimited_peers_only_on_new_profile(self):
+        setup.save(setup.STATE, self.state)
+        with patch('builtins.print'), patch.object(setup.os, 'umask'):
+            setup.main('qb')
+        limits = dict(max_connec=-1, max_connec_per_torrent=-1,
+                      max_uploads=-1, max_uploads_per_torrent=-1)
+        with patch.object(bountix.Qbit, 'call', side_effect=['4.6.3', None, limits, '4.6.3']) as call:
+            for _ in range(2):
+                setup.login_qb(json.loads(setup.STATE.read_text()), {})
+        self.assertEqual([c.args[0] for c in call.call_args_list],
+                         ['app/version', 'app/setPreferences', 'app/preferences', 'app/version'])
+        self.assertEqual(json.loads(call.call_args_list[1].args[1]['json']), limits)
+
+    def test_unverified_peer_limits_remain_pending(self):
+        self.state.update(new_qb=True, init_peer_limits=True)
+        setup.save(setup.STATE, self.state)
+        with patch.object(bountix.Qbit, 'call', side_effect=['4.6.3', None, {'max_uploads': 20}]), \
+             self.assertRaisesRegex(SystemExit, 'upload slots'):
+            setup.login_qb(self.state, {})
+        self.assertTrue(json.loads(setup.STATE.read_text())['init_peer_limits'])
+
     def test_existing_qb_password_never_reset(self):
         self.state.update(legacy=['bountix-qb'])
         cfg = dict(user='admin', password=self.state['password'])

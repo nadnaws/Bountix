@@ -33,6 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bas
 ```
 
 The [installer](setup.sh) sets up all three services and connects qBittorrent to autobrr.
+New qBittorrent profiles allow unlimited peer connections and upload slots, both globally and per torrent. Updates keep your existing settings.
 
 1. Read the qBittorrent notice and type `y` to accept.
 2. Choose how to open the dashboard from the options below.
