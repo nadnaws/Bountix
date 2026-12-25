@@ -36,8 +36,12 @@ prepare_downloads() {
     apt-get install --no-install-recommends -y -qq acl
   fi
   echo 'Enabling dashboard file management in Downloads…'
-  runuser -u bountix-qb -- find -P "$root" -xdev -type d -exec setfacl -P -m g:bountix-qb:rwx,d:g:bountix-qb:rwx {} +
-  runuser -u bountix-qb -- find -P "$root" -xdev -type f -links 1 -exec setfacl -P -m g:bountix-qb:r-- {} +
+  # find must be able to restore its cwd after -exec. The extraction dir is root-only.
+  (
+    cd /
+    runuser -u bountix-qb -- find -P "$root" -xdev -type d -exec setfacl -P -m g:bountix-qb:rwx,d:g:bountix-qb:rwx {} +
+    runuser -u bountix-qb -- find -P "$root" -xdev -type f -links 1 -exec setfacl -P -m g:bountix-qb:r-- {} +
+  )
   managed_files=1
 }
 managed_files=0

@@ -90,8 +90,12 @@ def dashboard_test(root):
         os.chown(fixture,65534,65534)
         try:
             cmd=Path("install.sh").read_text()
-            calls="\n".join(line.replace("bountix-qb","nobody").replace("g:nobody:","g:nogroup:") for line in cmd.splitlines() if "runuser -u bountix-qb -- find" in line)
-            subprocess.run(["bash","-eu","-c",'root="$1"\n'+calls,"test",fixture],check=True)
+            calls=cmd.split("  # find must",1)[1].split("\n",1)[1].split("  managed_files=1",1)[0]
+            calls=calls.replace("bountix-qb","nobody").replace("g:nobody:","g:nogroup:")
+            with tempfile.TemporaryDirectory(prefix="bountix.",dir="/tmp") as private:
+                os.chmod(private,0o700)
+                subprocess.run(["bash","-eu","-c",'root="$1"\n'+calls,"test",fixture],cwd=private,check=True)
+            print("PASS updater inside a private root-only directory")
             subprocess.run(["runuser","-u","nobody","--","bash","-c",'umask 077; mkdir "$1/new"; echo fixture > "$1/new/item"',"test",fixture],check=True)
             subprocess.run(["runuser","-u","www-data","-g",group,"--","bash","-ec",'grep -q fixture "$1/new/item"; rm "$1/new/item"',"test",fixture],check=True)
             print("PASS managed Downloads ACL")
@@ -286,6 +290,24 @@ def run(root):
         assert view["upLimit"]==333 and view["downLimit"]==444, (view["upLimit"],view["downLimit"])
         assert view["torrents"][0]["upLimit"]==222 and view["torrents"][0]["downLimit"]==111
         assert view["torrents"][0]["cleanup"]["target"]==3
+        check=b.upload_check(item)
+        print("CHECK global",check["active"],"normal",check["normal"],"alt",check["alternate"],"torrent",check["torrent"])
+        assert check["active"]==333*1024 and check["torrent"]==222*1024
+        assert b.upload_summary()["capped"]==1
+        b.clear_upload(dict(item,scope="torrent",expected=check["torrent"]))
+        b.clear_upload(dict(scope="global",expected=check["active"],alternative=False))
+        after=b.state()
+        assert after["downLimit"]==444 and after["torrents"][0]["downLimit"]==111
+        assert not b.upload_summary()["capped"] and not b.upload_check()["active"]
+        b.qb.call("transfer/toggleSpeedLimitsMode",{})
+        b.qb.call("transfer/setUploadLimit",dict(limit=202*1024))
+        alt=b.upload_check()
+        print("CHECK alternate profile",alt["active"],alt["alternate"])
+        assert alt["alternative"] and alt["active"]==202*1024
+        b.clear_upload(dict(scope="global",expected=alt["active"],alternative=True))
+        b.qb.call("transfer/toggleSpeedLimitsMode",{})
+        assert not b.upload_check()["active"]
+        print("PASS normal, alternate and individual upload caps cleared without changing download limits")
         b.change("bulk",dict(items=[item],action="resume"))
         disk=root/"Downloads"
         disk.mkdir(exist_ok=True)
