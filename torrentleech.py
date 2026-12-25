@@ -148,6 +148,9 @@ class TorrentLeech:
                     id INTEGER PRIMARY KEY CHECK(id=1), client TEXT, fid INTEGER,
                     idx INTEGER, downloader INTEGER, prefix TEXT, since INTEGER,
                     target REAL, hours REAL, installed INTEGER);
+                CREATE TABLE IF NOT EXISTS partial (
+                    client TEXT, hash TEXT, added INTEGER, progress REAL, size INTEGER, priorities TEXT,
+                    PRIMARY KEY(client,hash,added));
                 CREATE TABLE IF NOT EXISTS claimed (tag TEXT PRIMARY KEY);
                 CREATE TABLE IF NOT EXISTS tasks (
                     tag TEXT PRIMARY KEY, client TEXT, hash TEXT, added INTEGER, target REAL,
@@ -444,12 +447,107 @@ class TorrentLeech:
             db.execute("UPDATE tasks SET target=?,hours=?,enabled=? WHERE tag=?",
                        (r,h,enabled,row["tag"]))
 
+    def upload_only(self, p):
+        """Keep the torrent running, temporarily selecting no files for download."""
+        key, added, enable = p.get("hash"), p.get("added"), p.get("enabled")
+        if (not isinstance(key,str) or not ID.fullmatch(key) or type(added) is not int
+                or added <= 0 or type(enable) is not bool):
+            raise Invalid("Reopen this transfer and try again.")
+
+        def live():
+            rows = self.qb.call("torrents/info?hashes="+key)
+            if len(rows)!=1 or rows[0]["hash"]!=key or rows[0]["added_on"]!=added:
+                raise Invalid("This transfer changed. Refresh before editing it.")
+            return rows[0]
+
+        def priorities():
+            files = self.qb.call("torrents/files?hash="+key)
+            if not files or any(type(f.get("index")) is not int or f["index"]<0
+                                or f.get("priority") not in (0,1,6,7) for f in files):
+                raise Invalid("Cannot safely save this file selection.")
+            return {str(f["index"]):f["priority"] for f in files}
+
+        def apply(target):
+            current = priorities()
+            if current.keys()!=original.keys():
+                raise Invalid("The file list changed. Check qBittorrent.")
+            for priority in (0,1,6,7):
+                ids = [i for i,v in target.items() if v==priority and current[i]!=v]
+                if ids:
+                    live()
+                    self.qb.call("torrents/filePrio",dict(hash=key,id="|".join(ids),priority=priority))
+            for _ in range(12):
+                if priorities()==target:
+                    return
+                time.sleep(.1)
+            raise Invalid("qBittorrent did not confirm the file priorities.")
+
+        # Serialize with cleanup, removal and other edits. Commit the recovery
+        # record before touching qBittorrent, so restart or timeout is recoverable.
+        with self.lock, self.qb.guard:
+            t = live()
+            identity = (self.client,key,added)
+            with self.db() as db:
+                saved = db.execute("SELECT priorities FROM partial WHERE client=? AND hash=? AND added=?",
+                                   identity).fetchone()
+            if not enable and not saved:
+                return
+            if enable:
+                if saved:
+                    raise Invalid("Restore the saved file selection first.")
+                if (t["state"] not in ("downloading","stalledDL","forcedDL") or not 0<t["progress"]<1
+                        or t["amount_left"]<=0 or 2 not in self.qb.call("torrents/pieceStates?hash="+key)):
+                    raise Invalid("Choose a running download with at least one verified piece.")
+                prefs = self.qb.call("app/preferences")
+                if prefs.get("autorun_enabled") or prefs.get("temp_path_enabled"):
+                    raise Invalid("Check completion scripts and the incomplete folder in qBittorrent first. Upload only can trigger completion actions.")
+                if prefs.get("max_ratio_act",0) != 0 or t.get("share_limit_action",0) not in (-1,0):
+                    raise Invalid("Check qBittorrent's share limit action. Automatic removal could affect this partial transfer.")
+                original = priorities()
+                if not any(original.values()):
+                    raise Invalid("No files are selected for download.")
+                with self.db() as db:
+                    db.execute("INSERT INTO partial VALUES(?,?,?,?,?,?)",
+                               (*identity,t["progress"],t["size"],json.dumps(original)))
+                try:
+                    apply(dict.fromkeys(original,0))
+                    for _ in range(20):
+                        row = live()
+                        if (row["amount_left"]==0 and row["size"]==0
+                                and row["state"] in ("uploading","stalledUP","forcedUP")):
+                            return
+                        time.sleep(.1)
+                except Exception:
+                    pass  # Restore below, including after a partial or rejected update.
+            else:
+                original = json.loads(saved[0])
+            try:
+                apply(original)
+                live()
+            except Exception as exc:
+                raise Invalid("File selection saved. Retry Restore download or check qBittorrent.") from exc
+            with self.db() as db:
+                db.execute("DELETE FROM partial WHERE client=? AND hash=? AND added=?",identity)
+            if enable:
+                raise Invalid("Upload only was unavailable. Original file selection restored.")
+
     def inspect(self, torrents, summaries):
         indexed = {t["hash"]:t for t in summaries}
         with self.db() as db:
             tasks = db.execute("SELECT * FROM tasks WHERE client=?",(self.client,)).fetchall()
             deleting = {x[0] for x in db.execute("SELECT tag FROM erase")}
+            partial = db.execute("SELECT hash,added,progress,size FROM partial WHERE client=?",(self.client,)).fetchall()
             logs = db.execute("SELECT * FROM log ORDER BY at DESC LIMIT 60").fetchall()
+        for saved in partial:
+            t = indexed.get(saved["hash"])
+            if not t or t.get("added")!=saved["added"]:
+                continue
+            raw = torrents[saved["hash"]]
+            t["savedSelection"] = True
+            if raw.get("size")==0:
+                t.update(progress=saved["progress"],size=saved["size"])
+                if raw.get("state") in ("uploading","stalledUP","forcedUP"):
+                    t.update(state="Seeding",uploadOnly=True)
         for task in tasks:
             key = task["hash"]
             if key in indexed and self.same(task,torrents[key]):
@@ -500,9 +598,10 @@ class TorrentLeech:
         with self.lock:
             with self.db() as db:
                 tasks = db.execute("SELECT * FROM tasks WHERE client=?",(self.client,)).fetchall()
+                protected = set(map(tuple,db.execute("SELECT hash,added FROM partial WHERE client=?",(self.client,))))
             rule = self.current()
             linked = rule.get("installed") and rule["client"] == self.client
-            if not tasks and not linked:
+            if not tasks and not linked and not protected:
                 self.failure=""
                 return
             rows = self.qb.call("torrents/info")
@@ -512,6 +611,11 @@ class TorrentLeech:
                 for s in (t.get("tags") or "").split(","):
                     if s.strip().startswith("bountix-tl-"):
                         by_tag.setdefault(s.strip(),[]).append(t)
+            stale = protected - {(t["hash"],t.get("added_on")) for t in rows}
+            if stale:
+                with self.db() as db:
+                    db.executemany("DELETE FROM partial WHERE client=? AND hash=? AND added=?",
+                                   [(self.client,k,a) for k,a in stale])
             if linked:
                 self.adopt(rule,by_tag)
             blocked = False
@@ -537,6 +641,8 @@ class TorrentLeech:
                     with self.db() as db:
                         db.execute("DELETE FROM tasks WHERE tag=?",(tag,))
                         db.execute("DELETE FROM erase WHERE tag=?",(tag,))
+                    continue
+                if (key,row["added"]) in protected:
                     continue
                 if not row["enabled"] or len(by_tag.get(tag,[])) != 1 or not ready(t,row["target"],row["hours"]):
                     continue

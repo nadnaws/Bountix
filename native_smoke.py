@@ -143,6 +143,15 @@ def dashboard_test(root):
         check(getComputedStyle(document.getElementById('dn')).color==='rgb(255, 97, 102)','red download');
         check(getComputedStyle(document.getElementById('ul')).color==='rgb(234, 213, 180)','warm upload');
         check(getComputedStyle(document.body).backgroundColor==='rgb(0, 0, 0)','night');
+        click('torrent','1');click('uploadOnly','1');dialog.querySelector('form').requestSubmit()
+        await Promise.resolve();await Promise.resolve()
+        const partial=data.torrents[0]
+        check(partial.state==='Seeding'&&partial.uploadOnly&&partial.down===0&&partial.up>0,'upload only')
+        check(document.querySelector('#listing').textContent.includes('Upload only'),'upload only label')
+        fit()
+        click('torrent','1');click('restoreDownload','1');dialog.querySelector('form').requestSubmit()
+        await Promise.resolve();await Promise.resolve()
+        check(partial.state==='Downloading'&&!partial.uploadOnly&&partial.down>0,'restore')
         click('uploadCheck');check(dialog.textContent.includes('No active global rate cap'),'global diagnostic');dialog.close();
         data.torrents[0].upLimit=200;
         click('torrent','1');dialog.querySelector('[data-act="uploadCheck"]').click();
@@ -267,11 +276,21 @@ def partial_test(root):
             assert got,"did not upload"
             assert pieces()==[2,0]
             print("PASS uploaded verified piece while peer offered missing piece")
-    q("torrents/filePrio",dict(hash=key,id="0",priority=0))
-    time.sleep(2)
+    item=dict(hash=key,added=row()["added_on"])
+    other={t["hash"] for t in q("torrents/info") if t["hash"]!=key}
+    b.change("uploadOnly",dict(item,enabled=True))
+    time.sleep(1)
+    def view():
+        return next(t for t in b.state()["torrents"] if t["hash"]==key)
+    t=view()
+    assert t.get("uploadOnly") and t["progress"]==.5 and t["size"]==32768, (t["state"],t["progress"],t["size"])
+    assert all(t["state"] not in ("pausedDL","stoppedDL") for t in q("torrents/info") if t["hash"] in other)
+    assert files()[0]["priority"]==0
     report()
     exercise()
-    q("torrents/filePrio",dict(hash=key,id="0",priority=1))
+    b.change("uploadOnly",dict(item,enabled=False))
+    assert files()[0]["priority"]==1
+    wait_for(lambda:view()["state"]=="Downloading" and not view().get("savedSelection"),"restored download state")
     time.sleep(1)
     report()
     assert pieces()==[2,0]
