@@ -1,6 +1,7 @@
 """Run only on a disposable, network-isolated Ubuntu GitHub runner."""
 import hashlib
 import re
+import json
 import os
 from pathlib import Path
 import secrets
@@ -117,7 +118,7 @@ def run(root):
         temp=re.search(r"temporary password is provided for this session:\s*(\S+)",(root/"qb-output").read_text())
         if temp:
             b.cfg["password"]=temp[1]
-            b.Qbit().call("app/setPreferences",{"json":b.json.dumps({"web_ui_password":pw})})
+            b.Qbit().call("app/setPreferences",{"json":json.dumps({"web_ui_password":pw})})
             b.cfg["password"]=pw
         print("qBittorrent",b.qb.call("app/version"))
         state=dict(auto_password=secrets.token_hex(20),password=pw)
@@ -129,6 +130,8 @@ def run(root):
                 return b.autobrr(path,payload,method)
             except HTTPError as exc:
                 print(method,path,exc.code)
+                if path.startswith("filters"):
+                    print(re.sub(r"[A-Za-z0-9_-]{16,}","[redacted]",exc.read(350).decode(errors="replace")))
                 raise
         rule=tl.TorrentLeech(root/"test.db",b.qb,api,"test")
         p=dict(key=secrets.token_hex(10),nick="local_bot",client=client,enabled=False,target=2,hours=0)

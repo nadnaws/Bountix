@@ -72,6 +72,15 @@ def channel(net):
                  if c.get("name","").lower() == CHANNEL and c.get("enabled")), None)
 
 
+def native_filter():
+    # Omitted slices become SQL NULL on autobrr's SQLite backend.
+    fields = ("origins except_origins bonus resolutions codecs sources containers match_hdr "
+              "except_hdr match_other except_other match_release_types formats quality media "
+              "match_language except_language").split()
+    return dict(name=LABEL,enabled=False,freeleech=True,announce_types=["NEW"],
+                **{field:[] for field in fields})
+
+
 def action_for(prefix, client):
     return dict(name="Send to qBittorrent", type="QBITTORRENT", enabled=True,
                 client_id=client, tags=prefix+MACRO, reannounce_delete=False)
@@ -210,8 +219,7 @@ class TorrentLeech:
                 raise Invalid("An unlinked TorrentLeech · Freeleech filter exists. Review it in autobrr before creating another.")
             idx = self.configure_source(p)
             # autobrr 1.94 POST creates the row. PUT attaches the indexer and actions.
-            created = one(self.autobrr("filters", dict(name=LABEL,enabled=False,freeleech=True,
-                                                       announce_types=["NEW"]), "POST"))
+            created = one(self.autobrr("filters", native_filter(), "POST"))
             fid = created.get("id")
             if type(fid) is not int or fid < 1:
                 raise Invalid("autobrr did not confirm the new filter ID.")
@@ -225,8 +233,7 @@ class TorrentLeech:
             if current.get("name") != LABEL or current.get("enabled"):
                 raise Invalid("The new filter changed. Check it in autobrr.")
             if not current.get("actions") and not current.get("indexers"):
-                body = dict(id=rule["fid"],name=LABEL,enabled=False,freeleech=True,
-                            announce_types=["NEW"],indexers=[{"id":rule["idx"]}],
+                body = dict(native_filter(), id=rule["fid"],indexers=[{"id":rule["idx"]}],
                             actions=[action_for(rule["prefix"],rule["downloader"])])
                 self.autobrr(f'filters/{rule["fid"]}',body,"PUT")
             self.details(rule)
@@ -402,4 +409,3 @@ class TorrentLeech:
             except Exception:
                 self.failure = "Cleanup check failed. Check qBittorrent access."
             time.sleep(60)
-
