@@ -121,8 +121,23 @@ def dashboard_test(root):
         }
         const page=name=>{click('page',name);fit()}
         check(document.querySelectorAll('.torrentRow.entry').length===12,'transfers');
-        fit();click('theme');check(isDark(),'theme');
-        check(getComputedStyle(document.body).backgroundColor==='rgb(7, 9, 12)','night');
+        if(innerWidth===1024)check(motionOff.matches,'reduced setting');
+        if(motionOff.matches){
+            check(!document.getElementById('intro'),'reduced motion');
+            document.getElementById('replay').click();check(!document.getElementById('intro'),'no replay');
+        }else{
+            check(document.querySelectorAll('.pulse i').length===35,'intro');
+            check(document.querySelector('.signature').getAnimations().length>0,'docking motion');
+            document.querySelector('.skip').click();check(!document.querySelector('main').inert,'skip');
+            document.getElementById('replay').click();
+            check(document.querySelector('#intro'),'replay');
+            document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));check(!document.querySelector('#intro'),'dismiss');
+            check(getComputedStyle(document.querySelector(innerWidth>700?'aside':'nav')).backdropFilter!=='none','glass');
+        }
+        fit();check(isDark(),'dark default');
+        check(getComputedStyle(document.getElementById('dn')).color==='rgb(255, 97, 102)','red download');
+        check(getComputedStyle(document.getElementById('ul')).color==='rgb(244, 241, 233)','warm upload');
+        check(getComputedStyle(document.body).backgroundColor==='rgb(0, 0, 0)','night');
         click('uploadCheck');check(dialog.textContent.includes('No active global rate cap'),'global diagnostic');dialog.close();
         data.torrents[0].upLimit=200;
         click('torrent','1');dialog.querySelector('[data-act="uploadCheck"]').click();
@@ -149,7 +164,7 @@ def dashboard_test(root):
     })().catch(e=>document.body.textContent='BROWSER ERROR '+e.message+' '+e.stack)
     </script>
     """
-    html=Path('Bountix-Demo.html').read_text().replace('</body>',tests+'</body>').encode()
+    html=Path('Bountix-Frost.html').read_text().replace('</body>',tests+'</body>').encode()
     class UI(BaseHTTPRequestHandler):
         def do_GET(self):
             self.send_response(200)
@@ -164,10 +179,11 @@ def dashboard_test(root):
     srv=HTTPServer(("127.0.0.1",0),UI)
     threading.Thread(target=srv.serve_forever,daemon=True).start()
     try:
-        for width in [1440,375]:
+        for width in [1440,375,824,1024]:
             args=[chrome,"--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu",
                   "--user-data-dir="+str(root/("tmp-browser"+str(width))),"--window-size="+str(width)+",900",
                   "--dump-dom","http://127.0.0.1:"+str(srv.server_port)+("/phone" if width==375 else "/")]
+            if width==1024: args.insert(1,"--force-prefers-reduced-motion")
             r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
             result=re.search(r"<body[^>]*>(BROWSER [^<]+)",r.stdout.decode())
             assert result, r.stderr[-300:]

@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light"><title>Bountix</title>
+<style>
+:root{--ink:#191a18;--muted:#666963;--fog:#f4f5f2;--line:#e1e3de;--orange:#ff6028;--rust:#c63c08;--green:#00754d;--danger:#b62c23;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--side:232px}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,a,input,select{font:inherit;color:inherit;min-width:0}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;background:none;border:0;border-radius:7px;padding:9px 13px;font-weight:550;white-space:nowrap;transition:color .15s,background .15s,transform .16s}
+button:hover,a:hover{background:#eaebe7}button:active{transform:scale(.97)}button:disabled{opacity:.55;cursor:wait}
+svg{display:block;width:18px;height:18px;flex:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #d3490d;outline-offset:3px}
+input,select{border:1px solid #cfd2cb;border-radius:7px;padding:11px 12px;background:white;font-weight:400}select{cursor:pointer}
+input::placeholder{color:#777b74}h1,h2,p,h3{margin:0}
+h1{font-size:clamp(33px,3.05vw,48px);line-height:1.12;letter-spacing:-.058em;font-weight:650}
+h2{font-size:25px;line-height:1.18;letter-spacing:-.045em;overflow-wrap:anywhere}h3{font-size:18px;letter-spacing:-.45px}
+[hidden]{display:none!important}
+.flex,.between,.tools,.brand,.service,header,.utility,.tabs,#actions,.search,.measure,.meta,.stage,.stateLabel,.switch,.foot,.run,.spec,.rail,.chooser,.kicker,.handle,.donut,.rssTop,.steps,.subhead,.stamp,.levels,.stat,.timeline,.actionGroup,.links{display:flex;align-items:center}
+.flex,.tools,.links,.handle,.run,.stage,.rssTop{gap:12px;min-width:0}
+.between,.service,.utility,.foot,header,.meta,.subhead,.rail,.rssTop{justify-content:space-between;gap:12px}
+.muted,.help,small,.small,.sub,.meta{color:var(--muted)}
+.small,small,.sub,.meta{font-size:12px}
+.sectionLabel,.th,.kicker,.stamp,.micro{font:550 10.5px/1.3 var(--mono);letter-spacing:.085em;text-transform:uppercase;color:var(--muted)}
+.icon{padding:7px;width:34px;height:34px;flex:none}
+.primary{color:#181812;background:var(--orange);height:42px;padding:0 17px;font-weight:600;letter-spacing:-.02em;box-shadow:inset 0 -2px 0 #13140a15}
+.primary svg{stroke-width:2.3}.primary:hover{background:#ff743e}.edit{border:1px solid #cdd0c8;background:white}.edit:hover{border-color:#a5a8a1;background:var(--fog)}
+.danger{color:var(--danger);background:#fff0ec}.danger:hover{background:#ffdfd7}
+aside{background:var(--fog);position:fixed;inset:0 auto 0 0;width:var(--side);padding:32px 17px 19px;display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:auto;z-index:3;scrollbar-width:thin}
+.brand{margin:0 11px 39px;gap:9px;font-weight:750;letter-spacing:-.075em;font-size:30px;line-height:1.1}
+.brand svg{width:34px;height:34px;color:#f7531c}
+nav,#sources{display:grid;gap:4px}
+nav button,.source{padding:0 13px;justify-content:flex-start;gap:12px;height:44px;color:#494d46;font-size:14px;letter-spacing:-.018em}
+nav button.on{background:var(--ink);color:white}nav button.on svg{color:#ff7846}nav svg{width:19px;height:19px}
+nav button b,.source b{margin-left:auto;font:12px var(--mono);color:#6e736b}nav button.on b{color:#d2d5d0}
+#sources{padding:23px 0;margin-top:23px;border-top:1px solid #dcdfd8;gap:2px;max-height:41vh;overflow:auto;flex-shrink:0;scrollbar-width:thin}
+.sectionLabel{margin:0 13px 11px}.source{height:36px;font-size:13px;font-weight:500;gap:10px;width:100%;overflow:hidden}.source.on{background:#e2e4de;color:#181912}.source span,.clip,.sub,.name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.source i{display:grid;place-items:center;width:18px;height:18px;border:1px solid #c7cbc1;border-radius:5px;color:#484d44;flex:none;background:white;font:600 10px var(--mono);font-style:normal}.source .tl{background:var(--orange);border:0;color:#211c19}.source svg{width:16px;height:16px}
+#storage{margin-top:auto;padding:24px 12px 22px}.spec{font-size:13px;gap:8px;font-weight:550}.spec b{margin-left:auto;font:12px var(--mono)}
+.meter{height:15px;background:repeating-linear-gradient(90deg,transparent 0 calc(2.85714% - 2px),var(--fog) calc(2.85714% - 2px) 2.85714%),linear-gradient(90deg,var(--ink) var(--n),#d6d9d1 var(--n));margin:12px 0 8px}.meter.warn{background-color:var(--orange)}.service{margin:0 7px;padding:14px 4px 0;border-top:1px solid #dcdfd8}
+#connection{font-weight:500;font-size:13px;display:flex;gap:9px;align-items:center}.led{height:8px;width:8px;border-radius:50%;background:#13905e;box-shadow:0 0 0 3px #13905e15}.led.fault{background:var(--danger)}.led.demo{background:var(--orange);box-shadow:0 0 0 3px #ff60281a}
+main{margin-left:var(--side);padding:35px clamp(25px,3.5vw,64px) 30px;max-width:1780px}
+header{margin-bottom:32px}.search{background:#fff;border:1px solid #d9dbd5;gap:9px;padding:0 11px;border-radius:7px;height:42px;color:var(--muted);min-width:0}
+.search input{color:var(--ink);font-size:13px;padding:0;width:clamp(115px,12vw,210px);background:transparent;border:0;outline:none}
+.search:focus-within{border-color:#93988e;box-shadow:0 0 0 2px #0001}
+kbd{border:1px solid var(--line);color:#686e64;border-radius:4px;height:21px;width:20px;display:grid;place-items:center;font:12px var(--mono)}
+#monitor:not(:empty){margin:0 0 28px;padding:22px 24px 16px;border:1px solid #dfe1dc;border-radius:13px;background:#fafbf9}
+.levels{gap:clamp(27px,4vw,75px);align-items:flex-start}.measure{font-size:13px;color:#464a44;gap:7px;font-weight:500;margin-bottom:5px}
+.measure svg{width:17px;height:17px;stroke-width:2.3}.orange{color:var(--orange)}.down{color:var(--rust)}
+.num{font-weight:550;font-size:clamp(25px,2.2vw,35px);line-height:1.1;letter-spacing:-.048em;white-space:nowrap}
+.num span{font-size:13px;letter-spacing:-.01em;font-weight:450;color:var(--muted)}
+.chooser{margin-left:auto;background:#edeFEB;border-radius:6px;padding:3px;gap:1px}
+.chooser button{color:#5d6259;font:12px var(--mono);padding:6px 10px;border-radius:4px}.chooser button.active{color:white;background:var(--ink)}
+.plot{height:clamp(128px,15.8vh,180px);margin:16px 0 9px;position:relative;touch-action:pan-y;cursor:crosshair}
+.plot svg{width:100%;height:100%}.axis{display:flex;justify-content:space-between;font:11px var(--mono);color:#696e65}
+.cursor{position:absolute;top:0;bottom:0;width:1px;background:#5559;pointer-events:none}.readout{position:absolute;top:9%;background:#1a1b19;color:white;white-space:nowrap;padding:9px 11px;border-radius:6px;font:11px/1.8 var(--mono);box-shadow:0 4px 14px #0001}.readout span{color:#ff956a}
+.totals{display:grid;gap:7px;margin-top:21px;border-top:1px solid var(--line);padding-top:15px}.totals .between{font-size:12px;color:var(--muted)}.totals b{font:11.5px var(--mono);color:var(--ink)}
+.utility{border-bottom:1px solid var(--line);margin-bottom:0;gap:10px}.tabs{gap:clamp(12px,1.9vw,30px);overflow:auto;scrollbar-width:none}
+.tabs button{border-radius:0;padding:11px 0 15px;color:#63685f;font-size:14px;gap:7px;letter-spacing:-.02em;position:relative}
+.tabs button:hover,.th button:hover,.name:hover{background:none;color:var(--ink)}.tabs b{font:11px var(--mono);border-radius:4px;background:#f0f1ee;color:#555b51;padding:3px 5px}
+.tabs button.on{font-weight:600;color:var(--ink)}.tabs button.on:after{position:absolute;content:"";height:3px;background:var(--orange);bottom:0;left:0;right:0}.tabs button.on b{background:#ffe3d6;color:#8a2a07}
+#actions{gap:4px;margin-bottom:6px}#actions .icon{color:#52574e}.pressed{background:#eceee9}.mobileOnly{display:none}
+#sourceFilter:not(:empty){margin:5px 0 11px}#sourceFilter button{font-size:12px;background:#f1f2ee;gap:12px;padding:6px 10px}#sourceFilter svg{width:14px}
+.grid{display:grid;align-items:center;column-gap:14px;padding:0 10px;grid-template-columns:minmax(0,1fr) minmax(102px,14%) 9.5% 12% 12% 8% 70px}
+.th{min-height:43px;border-bottom:1px solid var(--line);font-weight:500}
+.th button{font:inherit;text-transform:inherit;letter-spacing:inherit;padding:0;justify-content:start;gap:4px}
+.th svg{width:12px;height:12px}.entry{min-height:75px;border-bottom:1px solid #e9ebe6;cursor:pointer;transition:background .14s}
+.entry:hover,.entry:focus-within{background:#f8f9f6}
+.file{width:35px;height:35px;display:block;flex:none}.copy{min-width:0;flex:1}
+.name{display:block;width:100%;text-align:left;padding:0;font-size:14px;font-weight:550;letter-spacing:-.018em;border-radius:0}
+.name:hover{text-decoration:underline;text-decoration-color:#b7b9b4;text-underline-offset:3px}
+.sub{margin-top:4px;font-size:12px;letter-spacing:-.005em}.sub svg{display:inline;width:12px;height:12px;vertical-align:-2px;margin:0 4px 0 10px}
+.cell{font:12px/1.5 var(--mono);letter-spacing:-.035em;white-space:nowrap}.cell.up{color:#186649}.cell.zero{color:#898d85}
+.stateLabel{gap:6px;font-size:12px;font-weight:500;white-space:nowrap}.stateLabel svg{height:14px;width:14px;stroke-width:2.4}
+.up,.good{color:var(--green)}.bad{color:var(--danger)}
+.track{width:100%;background:#e7e8e3;height:5px;border-radius:1px;overflow:hidden;margin-top:6px;max-width:104px}
+.track i{display:block;height:100%;background:var(--orange)}.track.paused i{background:#90968e}.pc{font:12px var(--mono)}
+.actionGroup{gap:4px;justify-content:end}.actionGroup button{height:31px;width:31px;border-radius:6px;padding:0;color:#4b5049}
+.actionGroup .transport{border:1px solid #dddeda;background:white}.actionGroup .transport:hover{background:#e9ebe5;border-color:#cccec7}
+.transport svg{width:15px;height:15px}.transport .play{fill:currentColor}.more svg{width:20px;stroke-width:3}
+.target{color:#696e65;font:10.5px var(--mono);margin-top:3px}.inlineSpeed{display:none}.foot{margin:18px 0;color:var(--muted);font-size:12px}.foot button{font-size:12px}.dense .entry{min-height:46px}.dense .entry .sub,.dense .entry .file,.dense .entry .target{display:none}.dense .name{font-size:13px}
+.blank{padding:50px 10px;text-align:center;color:var(--muted);font-size:13px}.blank b{font-size:16px;display:block;margin-bottom:6px;color:var(--ink)}
+.feed{border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:32px;background:#fafbf9}.broadcast{width:50px;height:50px;color:#e74b14;flex:none}
+.rssTop h2{font-size:23px}.run{font-size:12px;font-weight:500;color:var(--green);gap:6px}.run.off{color:var(--muted)}.rssTitle{display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+.steps{margin:20px 0 14px;align-items:stretch;display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--line);padding:18px 0}
+.stage{display:grid;gap:7px;align-content:start;padding:0 16px}.stage:first-child{padding-left:0}.stage+.stage{border-left:1px solid var(--line)}.stage b{font-size:16px;letter-spacing:-.025em;font-weight:550}
+.help,.warn{font-size:13px;line-height:1.55}.help{overflow-wrap:anywhere}.feed .help{font-size:12px}.feed .down{font-size:13px}.warn{background:#fff2e4;color:#8c3c14;padding:12px;border-radius:7px}
+#sectionTitle:not(:empty){margin:0 0 12px}.ruleRow{grid-template-columns:minmax(0,1.55fr) minmax(88px,1fr) 16% 12% 55px}.ruleMark,.eventMark{display:grid;place-items:center;flex:none;width:36px;height:36px;background:#f0f1ed;border-radius:7px}.ruleMark.live{color:var(--rust);background:#ffebe1}
+.switch{width:40px;height:24px;border-radius:12px;background:#c5c9c1;padding:3px;justify-self:end;justify-content:start}.switch:before{content:"";height:18px;width:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002;transition:transform .2s}.switch.on{background:var(--ink)}.switch.on:before{transform:translateX(16px);background:#ff713c}
+.eventRow{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 16% 145px 22px}.decision{font-size:13px;display:flex;align-items:center;gap:6px}.decision svg{width:15px;height:15px}.eventMark.good{background:#e4f6ec}.eventMark.bad{background:#ffe7df}.timestamp{font-size:12px;color:var(--muted)}
+dialog{width:min(435px,100vw);max-width:100%;height:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border:0;padding:31px 28px 40px;box-shadow:-12px 0 65px #17200914;color:var(--ink);background:white;overscroll-behavior:contain}
+dialog[open]{animation:slide .24s cubic-bezier(.16,.8,.35,1)}
+dialog::backdrop{background:#1f241f4d;backdrop-filter:blur(2px)}
+@keyframes slide{from{transform:translateX(36px);opacity:.65}}
+body:has(dialog[open]){overflow:hidden}.sheetHead{align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--line)}.sheetHead .icon{background:var(--fog)}.sheetHead h2{margin:auto 0}
+.kicker{color:var(--rust);gap:9px}.kicker:before{content:"";width:14px;height:3px;background:var(--orange)}
+dialog form,dialog .content,.loading form{display:grid;gap:18px;margin-top:23px;grid-template-columns:minmax(0,1fr)}
+dialog label{display:grid;gap:8px;font-weight:550;font-size:13px;min-width:0}
+dialog label input,dialog label select{width:100%;font-size:14px}
+.removalFile{align-items:flex-start}.removalFile p{font-weight:550;overflow-wrap:anywhere}.removalFile small{display:block;margin-top:4px}
+dialog .deleteChoice{grid-template-columns:18px minmax(0,1fr);align-items:center;gap:5px 11px;padding:15px;border:1px solid var(--line);border-radius:9px;cursor:pointer;font-size:14px}
+dialog .deleteChoice input{width:18px;height:18px;margin:0;padding:0;cursor:pointer;accent-color:var(--danger)}
+.deleteChoice small{grid-column:2;font-size:13px;line-height:1.45;font-weight:400}
+.deleteChoice:has(:checked){background:#fff5f3;color:var(--danger);border-color:#f1b4ac}.deleteChoice:has(:checked) small{color:#97372d}
+.removalActions button{min-height:42px}.removalActions .danger{flex:1 0 auto}.danger.destructive{background:var(--danger);color:white}.danger.destructive:hover{background:#96211b}
+@media(max-width:370px){.removalActions button{font-size:13px;padding-inline:8px}}
+dialog p,dialog span{overflow-wrap:anywhere}.content>.between,form>.between{font-size:13px}.between span:last-child{text-align:right;max-width:67%}.between .muted{flex:none}
+.content .stateLabel{font-size:14px}.content .track{height:8px;max-width:none}.content .edit{background:#f4f5f1;padding:16px;white-space:normal}
+.links{flex-wrap:wrap}.links>*{flex:1}.links a{border:1px solid var(--line);font-size:13px}.links:empty{display:none}
+.picks,.thresholds{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}.picks button{border:1px solid #d7dad3;font:13px var(--mono)}.picks button.chosen{background:#20211f;color:white;border-color:#20211f}.thresholds{grid-template-columns:1fr 1fr;align-items:end;gap:12px}
+input[type=file]{padding:12px;background:#fafbf8;border:1px dashed #bcbfb7}input::file-selector-button{border:none;background:#262723;color:white;padding:9px 11px;border-radius:5px;margin-right:10px;cursor:pointer}
+#toast{position:fixed;z-index:7;bottom:30px;left:50%;transform:translateX(-50%);color:white;background:#21231f;padding:13px 18px;font-size:13px;border-radius:8px;box-shadow:0 4px 17px #0002;max-width:90%;width:max-content}
+.error:empty{display:none}.error,#alerts:not(:empty){color:#ad3618;font-size:13px;background:#fff0e9;padding:12px;border-radius:7px}#alerts:not(:empty){margin-bottom:18px}
+.opening aside,.opening header,.opening .utility{display:none}.opening main{margin:0 auto}.loading{width:min(380px,100%);margin:15vh auto}.loading .brand{margin-left:0}.loading p{color:var(--muted);margin:12px 0}
+
+@media(min-width:1560px){:root{--side:264px}.grid{padding:0 16px}.cell{font-size:13px}.entry{min-height:80px}}
+@media(max-width:1210px){:root{--side:208px}.grid{column-gap:9px;padding-inline:4px}.flex{gap:9px}.cell{font-size:11.5px}.levels{gap:30px}#monitor:not(:empty){padding:19px 19px 15px}.entry .name{font-size:13.5px}.entry .sub{font-size:11.5px}aside{padding-inline:12px}.totals b{font-size:11px}.totals .between{font-size:11.5px}.target{font-size:10px}}
+@media(max-width:1090px){.torrentRow{grid-template-columns:minmax(0,1fr) 110px 13% 13% 9% 65px}.sizeCell{display:none}.rateTotal{display:none}.chooser button{padding:6px 8px}.tabs{gap:17px}.tabs button{font-size:13px}.eventRow{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 102px 130px 15px}}
+@media(max-width:950px){:root{--side:73px}.brand{font-size:0;margin-inline:auto;gap:0}.brand svg{width:35px}aside{padding:25px 12px 15px}#sources,#storage,nav b,nav button b,#connection{display:none}nav button{justify-content:center;font-size:0;gap:0}nav button svg{width:21px;height:21px}.service{margin:auto 0 0;justify-content:center}main{padding-top:26px}.mobileOnly{display:inline-flex}.measure{font-size:12px}.num span{font-size:12px}.entry .name{font-size:13px}.levels{gap:22px}.search input{width:108px}}
+@media(max-width:790px){.torrentRow{grid-template-columns:minmax(0,1fr) 98px 95px 70px 60px}.downloadCell{display:none}.torrentRow .inlineSpeed{display:inline;font-size:11px;color:var(--muted)}.entry .file{width:28px}.actionGroup{gap:0}.feed{padding:18px}.eventRow{grid-template-columns:minmax(0,1fr) 120px 115px 15px}.eventSource{display:none}.ruleRow{grid-template-columns:minmax(0,1fr) 90px 95px 74px 45px}.chooser button{font-size:11px;padding-inline:6px}.tabs{gap:12px}.tabs button{font-size:12px;gap:5px}.tabs b{font-size:10px}.search kbd{display:none}.stage b{font-size:14px}.stage{padding:0 12px}}
+@media(max-width:700px){
+:root{--side:0px}
+aside{position:static;width:100%;height:61px;flex-direction:row;align-items:center;background:#fff;justify-content:space-between;padding:0 17px;border-width:0 0 1px;overflow:visible}
+.brand{font-size:28px;margin:0;gap:6px}.brand svg{width:31px;height:29px}.service{padding:0;border:0;margin:0;gap:15px}#connection{display:flex;font-size:12px}
+nav{z-index:5;position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(3,1fr);background:white;border-top:1px solid var(--line);gap:0;padding:0 8px env(safe-area-inset-bottom)}
+nav button,nav button.on{font-size:11px;flex-direction:column;gap:4px;height:63px;border-radius:0;background:none;color:var(--muted);position:relative}nav button.on{color:var(--ink);font-weight:600}nav button.on:before{content:"";position:absolute;top:0;width:36px;height:3px;background:var(--orange)}
+nav button.on svg{color:#e9430c}nav button svg{height:20px;width:20px}
+main{padding:20px 17px calc(84px + env(safe-area-inset-bottom))}
+header{margin-bottom:19px;position:relative}h1{font-size:31px}.primary{font-size:13px;height:38px;padding:0 12px;gap:5px}.primary svg{width:16px}
+.tools{gap:6px}.search{padding:0;border-color:transparent;justify-content:center;width:35px;height:37px;cursor:pointer}.search svg{width:20px;height:20px}.search input{position:absolute;width:34px;opacity:0;font-size:16px;cursor:pointer}
+.search:focus-within,.search:has(input:not(:placeholder-shown)){width:100%;position:absolute;inset:0;height:100%;z-index:2;justify-content:start;padding:0 12px;border-color:#cbcec6}.search:focus-within input,.search input:not(:placeholder-shown){position:static;width:100%;opacity:1;cursor:text}
+#monitor:not(:empty){margin-bottom:15px;padding:16px 15px 12px;border-radius:10px;position:relative}.levels{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}.num{font-size:24px}.num span{font-size:11px}.measure{font-size:11.5px;gap:4px;margin:0 0 4px}.measure svg{width:14px;height:14px}.chooser{display:none}.periodMenu{display:inline-flex;padding:5px 4px;border:1px solid var(--line);font:12px var(--mono);align-self:start;min-width:0}
+.plot{height:110px;margin:10px 0 6px}.axis{font-size:10px}.tabCount{display:none}.tabs button.on .tabCount{display:inline}.utility{gap:6px}.tabs button{padding:10px 0 13px}.tabs{gap:15px;flex:1}.tabs button{font-size:13px}.tabs b{padding:2px 4px}#actions{gap:0;margin-bottom:3px}#actions button{width:30px;padding:6px}#actions .density{display:none}
+.torrentRow,.ruleRow,.eventRow{grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:9px;padding:15px 0;min-height:0}.th,.uploadCell,.ratioCell,.entry .sizeCell,.entry .downloadCell,.entry .eventSource,.entry .chevron{display:none}.actionGroup,.ruleRow .switch,.eventRow .decision{grid-column:2;grid-row:1}.entry .name{font-size:14px}.entry .sub{font-size:11.5px}.entry .file{width:30px;height:36px}.entry .flex{gap:11px}
+.entry .state{grid-column:1/3;margin-left:41px;display:flex;align-items:center;gap:9px}.entry .track{flex:1;margin:0;max-width:93px}.torrentRow .inlineSpeed{display:inline;margin-left:auto;text-align:right;font:11px var(--mono);letter-spacing:-.04em}.entry .stateLabel{font-size:12px}
+.dense .entry .state{margin-left:0}.dense .entry{min-height:52px}.dense .entry .file,.dense .entry .sub{display:block}
+#toast{bottom:calc(81px + env(safe-area-inset-bottom))}.foot{font-size:11px}.feed{padding:15px;margin-bottom:22px}.broadcast{height:36px;width:36px}.rssTitle{gap:4px;align-items:start;flex-direction:column}.rssTitle h2{font-size:20px}.rssTop .edit{padding:7px 10px;font-size:13px}
+.steps{grid-template-columns:1fr;padding:8px 0;margin:13px 0 10px}.stage{display:flex;padding:7px 0;border:none;align-items:center;justify-content:space-between;gap:10px}.stage+.stage{border:none}.stage b{font-size:13px;text-align:right}.stage .micro{font-size:10px}.feed .rail{display:grid;justify-content:start;gap:8px}.feed .down{justify-content:start;padding:4px 0}.run{font-size:11.5px}
+.ruleRow .cell{display:none}.ruleStats{display:block;font-size:11px;color:var(--muted);margin:6px 0 0}.eventRow .timestamp{display:none}.eventRow .sub{font-size:11px}.decision{font-size:12px}.eventMark,.ruleMark{width:30px;height:33px}.eventMark svg,.ruleMark svg{width:16px;height:16px}
+dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18px 18px 0 0;padding:24px 20px calc(26px + env(safe-area-inset-bottom))}dialog label input,dialog label select,.loading input{font-size:16px}dialog .primary{height:44px}dialog label{font-size:12px}
+.sheetHead{padding:15px 0 18px}.sheetHead h2{font-size:23px}.sheetHead .icon{height:36px;width:36px}.links button,.links a{height:42px}
+@keyframes slide{from{transform:translateY(35px);opacity:.45}}
+}
+@media(max-width:405px){.tabs{gap:10px}.tabs button{font-size:12px}.entry .state{margin-left:0}.tabs .tabCount,.tabs button.on .tabCount{display:none}.levels{gap:6px}.num{font-size:21px}.num span{font-size:10px}.feed .flex{gap:7px}.sectionLabel,.micro{letter-spacing:.04em}.feed .stage{flex-wrap:wrap}.tools .primary{padding-inline:10px}.torrentRow .inlineSpeed{font-size:10px}main{padding-inline:14px}}
+@media(min-width:701px){.periodMenu,.ruleStats{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.drawerStorage{border-bottom:1px solid var(--line);padding:0 0 17px}
+.drawerStorage .meter{--fog:#fff}.drawerStorage .totals{border:0;padding:0;margin-top:13px}.drawerStorage .totals .between,.drawerStorage .totals b{font-size:13px}
+#sourceFilter button{max-width:100%}.content .source{flex-shrink:0;justify-content:start}
+@media(max-width:700px){
+ .search:has(input:not(:placeholder-shown)):not(:focus-within){position:static;width:35px;padding:0;border-color:transparent;color:var(--rust);justify-content:center}
+ .search input:not(:placeholder-shown):not(:focus){position:absolute;opacity:0;width:34px}
+ .search:focus-within{min-height:40px}
+ .entry .transport,.entry .more{height:34px;width:34px}.entry .actionGroup{gap:0}
+ .entry .target{display:none}
+ .eventRow .mobileOnly{display:inline}
+ .service .icon{padding:7px 0;justify-content:end;width:30px}
+}
+@media(max-width:360px){h1{font-size:26px}.tools .primary{font-size:12px;padding:0 9px}.tools{gap:3px}.tabs{gap:8px}.tabs button{font-size:11.5px}.chooser{margin:0}.num{font-size:19px}.levels{grid-template-columns:1fr 1fr auto}.num span{display:block}.meter{height:12px}.feed{padding:12px}.rssTop .edit{padding-inline:5px;gap:4px}.broadcast{width:30px;height:30px}.rssTitle h2{font-size:18px}}
+:root{--purple:#8071bd;--sand:#c48a18;--surface:#fafbf9;--trace:#222520;--weak:#e9ebe6}
+#theme{margin-left:auto}#theme+#gear{margin-left:0}.service{gap:4px}
+@media(min-width:701px){aside{overflow:auto}.brand{margin-bottom:26px}nav button{height:40px}#sources{margin-top:15px;padding:16px 0}#storage{padding-block:16px}.service{flex-shrink:0}#sources{min-height:98px}}
+@media(min-width:701px) and (max-width:950px){.service{flex-direction:column}#theme{margin:auto}}
+@media(max-width:700px){nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}nav button,nav button.on{padding:0;font-size:10.5px;letter-spacing:-.02em}.service{gap:10px}#connection{font-size:0;gap:0}.entry .state{margin-left:65px}.entry .check{width:15px;height:15px}}
+.check{width:16px;height:16px;margin:0;flex:none;padding:0;cursor:pointer;accent-color:var(--orange)}
+#bulk:not(:empty){margin-top:12px}.toolbar,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 15px;font-size:13px}
+.toolbar{background:var(--fog);padding:9px 13px;border-radius:9px;margin:12px 0}.toolbar button{font-size:13px;padding:7px}.toolbar b{margin-right:auto}
+.review{max-height:30vh;overflow:auto;font-size:13px}.review p{padding:7px 0;border-bottom:1px solid var(--line)}
+.capacity{display:flex;height:17px;border-radius:4px;overflow:hidden;background:var(--weak);margin:22px 0 14px}.capacity i{display:block;border-right:2px solid var(--surface)}
+.legend{font-size:12px;color:var(--muted);gap:9px 20px}.legend b{font:12px var(--mono);color:var(--ink);margin-left:4px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.feed .warn{margin-top:16px}.feed .num{margin-top:6px}
+.path button:first-child{padding-left:0;justify-content:start;white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:16px}.path button:last-child{font-size:13px;flex:none;color:var(--muted)}
+.diskTabs{border-bottom:1px solid var(--line);margin:10px 0 14px}.diskrow,.daily{display:grid;align-items:center;gap:13px;grid-template-columns:20px minmax(0,1fr) auto 34px;padding:14px 5px;border-bottom:1px solid var(--line)}
+.diskrow .name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.folder{color:var(--rust)}.daily{grid-template-columns:1.2fr 1fr 1fr .65fr;font:13px var(--mono);text-align:right}.daily span:first-child{text-align:left}.daily.th{font-size:11px;margin-top:12px}
+.bars{height:135px;display:flex;gap:3px;align-items:end;margin:20px 0 12px;border-bottom:1px solid var(--line)}
+.bars div{height:100%;flex:1;display:flex;align-items:end;justify-content:center;gap:1px}.bars i{width:39%;max-width:20px;background:var(--orange);border-radius:2px 2px 0 0}.bars i+i{background:var(--green)}
+@media(max-width:700px){.daily{font-size:11px;padding:12px 0;gap:4px}.diskrow{gap:8px;padding:12px 0}.diskrow .cell{display:block;font-size:11px}.feed .edit{font-size:12px;padding:9px}.legend{gap:6px 12px}.bars{gap:1px}#actions{gap:0}#actions .icon{width:30px}.tabs{gap:12px}.toolbar{gap:4px}}
+@media(max-width:410px){.daily{font-size:10px}.tabs button{font-size:11px}.tabs{gap:9px}#actions .icon{width:27px;padding:3px}}
+html.dark{color-scheme:dark;--ink:#f6f3ed;--muted:#aaa8a6;--line:#292929;--fog:#0c0c0c;--surface:#090909;--weak:#1d1d1d;--orange:#ff575e;--rust:#ff7478;--green:#f4f1e9;--danger:#ff9e9b;--purple:#b0a5be;--sand:#cc9673;--trace:#f4f1e9;--raised:#191919;--hover:#202020;--tint:#351214}
+.dark body{background:#000000}.dark aside,.dark nav,.dark dialog,.dark .search,.dark .search:focus-within,.dark input,.dark select,.dark #monitor:not(:empty),.dark .feed{background:var(--surface);border-color:var(--line)}
+.dark :is(.service,#sources,.entry,.source i,.edit,.picks button,.actionGroup .transport){border-color:var(--line)}
+.dark :is(.measure,.axis,.target,.source,.source i,.actionGroup button,.tabs button,nav button,.chooser button,#actions .icon,kbd,.cell.zero,.source b,nav button b){color:var(--muted)}
+.dark :is(.edit,.content .edit,.source i,.actionGroup .transport,.chooser,.tabs b,.pressed,#sourceFilter button,.ruleMark,.eventMark,.track,.sheetHead .icon){background:var(--raised);color:var(--ink)}
+.dark :is(button,a):hover,.dark .entry:hover,.dark .entry:focus-within,.dark .source.on{background:var(--hover);color:var(--ink)}
+.dark :is(.brand svg,.broadcast,nav button.on svg,.tabs button.on,.source.on i,.cell.down){color:var(--orange)}
+.dark nav button.on,.dark .tabs button.on b,.dark .eventMark.good,.dark .source i.tl{background:var(--tint);color:var(--rust)}
+.dark .chooser .active,.dark .picks button.chosen,.dark .primary,.dark .switch[aria-checked=true]{background:var(--orange);color:#160404}.dark .primary:hover{background:#ff757b}
+.dark .cell.up{color:var(--green)}.dark .led:not(.fault){background:#ff575e}.dark .file>rect:first-of-type{fill:#242424}.dark .file{color:#dedbd5!important}.dark .file[aria-label=Video]{color:var(--orange)!important}.dark .file[aria-label=Video] path{fill:#1f0909}
+.dark .danger,.dark .eventMark.bad,.dark .error,.dark #alerts:not(:empty),.dark .deleteChoice:has(:checked),.dark .deleteChoice:has(:checked) small{background:#361c24;color:var(--danger);border-color:#7c3b42}
+.dark .danger.destructive{color:#280b12;background:var(--danger)}.dark .warn{background:#332714;color:#ffda95}.dark input::placeholder{color:#929bae}.dark dialog::backdrop{background:#0009}.dark .drawerStorage .meter{--fog:var(--surface)}
+.dark .search:has(input:not(:placeholder-shown)){background:var(--surface)}
+.dark .meter{background:repeating-linear-gradient(90deg,transparent 0 calc(2.85714% - 2px),var(--surface) calc(2.85714% - 2px) 2.85714%),linear-gradient(to right,var(--orange) var(--n),var(--weak) var(--n))}
+.dark :focus-visible{outline-color:var(--orange)}.dark #toast,.dark .readout{background:#f4f1e9;color:#161414}
+@media(max-width:700px){.dark nav button.on{background:none}}
+.inspectUp{padding:0;line-height:inherit}.inspectUp svg:last-child{width:12px;height:12px;margin-left:-4px}.inspectUp:hover{color:var(--rust);background:none}.checkLimit{font:11px var(--mono);color:var(--rust)}
+dialog .capChoice input{accent-color:var(--orange)}dialog .capChoice:has(:checked),.dark dialog .capChoice:has(:checked),.dark dialog .capChoice:has(:checked) small{background:var(--fog);border-color:var(--orange);color:var(--ink)}
+/* Translucent navigation, with layered light behind the glass */
+:root{--glass:rgba(255,255,255,.57);--rim:#ffffffed;--wash:#f2f2f0;--shine:#ffb98a;--mist:#c4c9d3;--shade:#e06f43;--paper:#fff;--curve:cubic-bezier(.18,.84,.24,1);--edge:#1e202316;--box:rgba(69,54,40,.07)}
+html.dark{--glass:rgba(10,9,10,.63);--rim:#ffffff21;--wash:#050505;--shine:#702329;--mist:#322b2a;--shade:#ab202a;--paper:#000000;--edge:#ffffff0e;--box:#0003}
+#light{position:fixed;z-index:0;pointer-events:none;inset:0 auto 0 0;width:calc(var(--side) + 45px);overflow:hidden;background:
+ radial-gradient(ellipse 85% 28% at -5% 54%,var(--shine),transparent 88%),
+ radial-gradient(ellipse 74% 23% at 66% 87%,var(--mist),transparent 95%),
+ radial-gradient(ellipse 54% 18% at 79% 3%,var(--shine),transparent 92%),linear-gradient(90deg,var(--wash) 65%,var(--paper));mask-image:linear-gradient(90deg,black 68%,transparent)}
+#light:before,#light:after{content:"";position:absolute;top:44%;left:-45%;width:144%;height:18%;transform:rotate(-31deg) skewX(-32deg);border-radius:0 70% 40% 10%;background:linear-gradient(170deg,transparent 28%,var(--shine) 64%,var(--shade));filter:blur(6px);opacity:.48}
+#light:after{top:59%;left:-69%;transform:rotate(-38deg) skewX(-32deg);background:linear-gradient(180deg,var(--paper),transparent);opacity:.86}
+main{position:relative}
+body aside,.dark body aside{background:linear-gradient(143deg,var(--rim),transparent 14%,transparent 64%,var(--edge)),var(--glass);border:1px solid var(--rim);box-shadow:0 1px 2px var(--edge),0 12px 32px var(--box),inset 0 0 0 .5px var(--rim);backdrop-filter:blur(25px) saturate(1.28);-webkit-backdrop-filter:blur(25px) saturate(1.28);z-index:3}
+@media(min-width:701px){body aside{inset:12px auto 12px 12px;width:calc(var(--side) - 10px);border-radius:21px;padding:23px 12px 14px}body.dark aside nav{background:transparent}aside .brand{margin-left:8px}.source.on,.dark .source.on{background:var(--edge)}aside #sources,aside .service,.dark aside #sources,.dark aside .service,.totals{border-color:var(--edge)}.dark aside nav button.on{color:#fff0e9;background:#38181bee}.source i{background:var(--glass)}nav button.on{box-shadow:0 3px 10px var(--box),inset 0 1px 1px #ffffff24}#storage{padding-inline:9px}#connection{white-space:nowrap}.service{margin-inline:2px}aside .meter,.dark aside .meter{background:linear-gradient(90deg,var(--ink) var(--n),var(--edge) var(--n));mask:repeating-linear-gradient(90deg,black 0 calc(100% / 35 - 1.7px),transparent calc(100% / 35 - 1.7px) calc(100% / 35));height:14px}.dark aside .meter{background:linear-gradient(90deg,var(--orange) var(--n),var(--edge) var(--n))}}
+@media(min-width:701px) and (max-width:950px){body aside{padding-inline:5px}.brand{justify-content:center;margin:4px auto 27px!important}.brand svg{width:30px}}
+@media(max-width:700px){#light{width:100%;height:95px;mask-image:linear-gradient(black,transparent)}body aside,.dark body aside{position:sticky;top:0;z-index:5;backdrop-filter:none;-webkit-backdrop-filter:none;background:transparent;box-shadow:none;border:0}aside:before{content:"";position:absolute;inset:0;background:var(--glass);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);z-index:-1;border-bottom:1px solid var(--edge)}body aside nav,body.dark aside nav{background:var(--glass);backdrop-filter:blur(25px) saturate(1.45);-webkit-backdrop-filter:blur(25px) saturate(1.45);border:1px solid var(--rim);box-shadow:0 4px 25px var(--box),0 0 0 1px var(--edge);bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;border-radius:19px;overflow:hidden;padding:0}nav button,nav button.on{font-size:10px;height:60px}nav button.on:before{border-radius:0 0 4px 4px}.brand{position:relative}main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}}
+#replay{padding:0;color:inherit;font:inherit;letter-spacing:inherit;line-height:inherit;display:inline-flex;gap:inherit;flex:none;background:none}
+#replay svg{transition:transform .38s var(--curve)}
+#replay:hover svg{transform:translateX(2px) skewX(-6deg)}
+#intro{position:fixed;inset:0;display:grid;place-items:center;z-index:20;cursor:pointer;overflow:hidden;user-select:none}
+#intro .veil{position:absolute;inset:0;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--orange) 5%,var(--paper)),var(--paper) 65%)}
+#intro .signature{position:absolute;display:flex;align-items:center;gap:.27em;font-size:clamp(48px,6.4vw,90px);font-weight:750;letter-spacing:-.075em;line-height:1.1;transform-origin:0 0;white-space:nowrap}
+#intro .signature svg{width:1.13em;height:1.13em;color:var(--orange)}
+#intro .signature b{display:block;font-weight:inherit;overflow:hidden;padding-right:.06em}
+#intro .signature span{display:inline-block}
+#intro .pulse{position:absolute;height:74px;display:flex;align-items:center;justify-content:center;gap:clamp(2px,.34vw,6px)}
+.pulse i{display:block;width:clamp(2px,.29vw,5px);height:100%;border-radius:2px;transform-origin:50% 50%;background:var(--orange)}
+#intro .skip{position:absolute;bottom:max(32px,env(safe-area-inset-bottom));color:var(--muted);font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+#intro .skip:hover{background:transparent}
+@media(prefers-reduced-motion:no-preference){
+ button,a,.entry,.search,.source,.service,.feed,#monitor,body,aside,dialog,input,select,.th,.toolbar,.diskrow,.tabs button,.navShade{transition:background-color .22s ease,color .18s ease,border-color .19s ease,box-shadow .28s ease,transform .28s var(--curve)}
+ .primary:hover{box-shadow:inset 0 -2px #0002,0 4px 15px color-mix(in srgb,var(--orange) 20%,transparent);transform:translateY(-1px)}
+ button:active,a:active,.primary:active{transform:scale(.97);transition-duration:.09s}
+ .source:hover:not(.on){transform:translateX(2px)}
+ .transport:hover svg,.icon:hover svg{transform:scale(1.09)}
+ .icon svg,.transport svg,nav button svg,.file{transition:transform .3s var(--curve)}
+ .entry:hover .file{transform:translateY(-1px) scale(1.045)}
+ .diskrow:hover{background:var(--fog)}
+ .tabs button.on:after{animation:underline .29s var(--curve)}
+ #toast:not([hidden]){animation:messageIn .32s var(--curve)}
+ dialog[open]{animation-duration:.31s}dialog[open]::backdrop{animation:veilIn .22s both}
+ .bars i,.capacity i{transition:width .44s var(--curve),height .44s var(--curve)}
+ @keyframes underline{from{transform:scaleX(.15);opacity:.6}}
+ @keyframes messageIn{from{translate:0 8px;opacity:0}}
+ @keyframes veilIn{from{opacity:0}}
+}
+
+@media(min-width:951px) and (max-height:850px){
+ aside .brand{margin-bottom:17px}aside #sources{max-height:22vh;flex-shrink:1;min-height:76px}aside #storage{padding-block:12px}aside .totals{margin-top:11px;padding-top:11px}aside .meter{margin-block:9px}
+}
+@media(max-width:700px){.dark .service #theme{color:var(--ink)}.service .icon{margin:0}}
+@media(prefers-reduced-transparency:reduce){body aside,.dark body aside,body aside nav,body.dark aside nav,aside:before{background:var(--surface)}#light{display:none}}
+
+.dark body,.dark main,.dark #monitor:not(:empty),.dark .feed,.dark .search,.dark .search:focus-within{background:#000}
+.dark #dn,.dark #dn span,.dark .levels>div:first-child .measure,.dark .downloadCell.down,.dark .daily .down,.dark .stateLabel.down,.dark .state:has(.down) .inlineSpeed{color:#ff6166}
+.dark #ul,.dark #ul span,.dark .levels .inspectUp,.dark .uploadCell.up,.dark .daily .up,.dark .stateLabel.up,.dark .state:has(.up) .inlineSpeed{color:#f4f1e9}
+.dark #ul span,.dark #dn span{opacity:.82}.dark .led:not(.fault){background:#f4f1e9;box-shadow:0 0 0 3px #ffffff11}
+.dark .file[aria-label=Video]>rect:first-of-type{fill:#2d1214}
+.dark .switch[aria-checked=true]:before{background:#000}
+.dark .switch[aria-checked=false]{background:#393939}
+.dark .chooser .active,.dark .picks button.chosen{background:var(--ink);color:#000}
+.dark .brand svg{color:var(--orange)}.dark #intro .veil{background:#000}
+.dark .source.on{background:#ffffff0e}.dark .readout{color:#161414}
+.dark .num{font-variant-numeric:tabular-nums}
+@media(max-width:700px){body.dark aside nav,body.dark aside:before{background:#090909c7}}
+</style></head><body class="opening">
+<div id="light" aria-hidden="true"></div><aside>
+<div class="brand"><button id="replay" title="Replay intro" aria-label="Bountix · Replay intro"><svg aria-hidden="true" viewBox="0 0 40 38" fill="currentColor"><path fill-rule="evenodd" d="M11 3h18c12 0 11 13 3 16 7 3 4 16-8 16H1L11 3Zm7 7-2 6h8c5 0 6-6 2-6Zm-4 12-2 6h9c5 0 7-6 2-6Z"/><path d="M2 3h6l-2 7H0Z"/></svg>Bountix</button></div>
+<nav aria-label="Main"></nav>
+<div id="sources"></div>
+<div id="storage"></div>
+<div class="service"><span id="connection"></span><button id="theme" class="icon" data-act="theme" aria-label="Dark mode"></button><button data-act="settings" title="Settings" aria-label="Settings" id="gear" class="icon"></button></div>
+</aside>
+<main><div id="alerts" role="status"></div>
+<header><h1></h1><div class="tools"><label class="search"></label><div id="add"></div></div></header>
+<div id="monitor"></div>
+<div id="rss"></div>
+<div id="sourceFilter"></div>
+<div id="sectionTitle"></div>
+<div class="utility"><div class="tabs"></div><div id="actions"></div></div>
+<div id="bulk"></div><div id="listing"></div><footer></footer></main>
+<dialog aria-labelledby="sheetTitle"></dialog><div id="toast" role="status" hidden></div>
+<script>const demo=true;
+function sample(){
+ const G=1073741824,M=1048576;
+ const filters=['Open films','Linux releases','Audio archives','Blender projects'].map((name,i)=>({id:i+1,name,enabled:i!==3,match:['*open*','*linux*','*FLAC*','*Blender*'][i],tag:'bountix-'+i}));
+ const rows=[
+ ['Sintel.2010.4K.Open.Movie.DCP','Blender Studio',1,21.6,.68,18.4,3.2,.13],
+ ['ubuntu-24.04.3-desktop-amd64.iso','Ubuntu',2,5.93,1,0,21.3,4.86],
+ ['Cosmos Laundromat • Open Movie • 2160p','Blender Studio',1,8.15,1,0,12.7,3.28],
+ ['Debian 13 • amd64 • DVD 1.iso','Debian',2,3.76,.32,10.2,1.6,.24],
+ ['Tears of Steel • Open Movie • 4K','Blender Studio',1,12.8,1,0,7.4,2.18],
+ ['The Free Music Archive • Live Sessions FLAC','Internet Archive',3,3.72,1,0,3.6,5.92],
+ ['Arch Linux x86_64.iso','Arch Linux',2,1.35,1,0,2.8,1.65],
+ ['Big Buck Bunny • Open Movie • 1080p','Blender Studio',1,1.1,1,0,0,2.98],
+ ['Fedora Workstation Live x86_64.iso','Fedora',2,2.5,1,0,0,1.32],
+ ['Blender 4.5 • Demo scenes.zip','Blender Studio',4,13.6,1,0,0,1.08,true],
+ ['Spring • Open Movie • 4K','Blender Studio',1,9.8,1,0,0,6.79],
+ ['LibreOffice • Offline packages.zip','Document Foundation',0,1.13,.46,0,0,.42,true]];
+ const torrents=rows.map(([name,tracker,f,size,progress,d,u,ratio,paused],i)=>({hash:String(i+1),name,tracker,filter:filters[f-1]?.name||'',source:f?'Tag':'',size:size*G,progress,down:d*M,up:u*M,ratio,state:paused?'Paused':progress===1?'Seeding':'Downloading',added:Date.now()/1000-150-i*19040,uploaded:size*G*progress*ratio,downloaded:size*G*progress,seed:i*15420}));
+ const rss={configured:true,enabled:true,target:2,hours:0,live:true,hasIndexer:true,hasNetwork:true,note:'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.'};
+ for(const i of [0,4])Object.assign(torrents[i],{filter:'TorrentLeech · Freeleech',source:'autobrr · qBittorrent tag',tracker:'TorrentLeech',cleanup:{enabled:true,target:i?3:2,hours:0,tag:'demo'+i}});
+ const releases=torrents.filter(t=>t.filter).map((t,i)=>({name:t.name,filter:t.filter,tracker:t.tracker,status:'Approved',time:new Date(t.added*1000).toISOString()}));
+ releases.splice(2,0,{name:'Blender • Source assets.zip',filter:'Blender projects',tracker:'Blender Studio',time:new Date(Date.now()-22110000).toISOString(),status:'Rejected'});
+ return {torrents,filters,releases,rss,clients:[{id:1,name:'qBittorrent'}],free:688*G,total:2048*G,uploaded:8.76*1024*G,downloaded:2.56*1024*G,errors:[],links:{},qb:true,auto:true};
+}
+
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths={rss:'M4 4a16 16 0 0 1 16 16M4 11a9 9 0 0 1 9 9M6 19a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+ transfer:'M7 20V4m-5 5 5-5 5 5m5-5v16m-5-5 5 5 5-5',
+ auto:'M14 2 4 14h7l-1 8 10-12h-7z',activity:'M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2',
+ gear:'M9 4l1-2h4l1 2 2 1 2.4-.3 2 3.5-1.5 2v3.6l1.5 2-2 3.5L17 19l-2 1-1 2h-4l-1-2-2-1-2.4.3-2-3.5 1.5-2v-3.6l-1.5-2 2-3.5L7 5z M15.5 12a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0',
+ add:'M12 5v14M5 12h14',close:'M6 6l12 12M6 18 18 6',down:'M12 3v18m-7-7 7 7 7-7',up:'M12 21V3m-7 7 7-7 7 7',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',pause:'M8 5v14M16 5v14',play:'M6 4v16l13-8z',
+ film:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M7 3v18M17 3v18M3 8h4m10 0h4M3 16h4m10 0h4M3 12h18',
+ disc:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.5 10A6 6 0 0 1 10 6.5M14 17.5a6 6 0 0 0 3.5-3.5',
+ music:'M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 0 1 7 0',
+ box:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
+ drive:'M3 13l3-9h12l3 9v6H3zM3 13h18m-4 3h.1',error:'M12 7v6m0 4h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+ external:'M10 5H5v14h14v-5M13 3h8v8m0-8L10 14',check:'M4 12l5 5L20 6'};
+function icon(key,cls=''){return '<svg class="'+cls+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(key==='pause'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>'}
+function bytes(n,speed=false){
+ if(n==null||n<0||!Number.isFinite(n))return '—';
+ let i=0;while(n>=1024&&i<5){n/=1024;i++}
+ return Number(n.toFixed(i?(speed||n>=100?1:2):0))+' '+['B','KiB','MiB','GiB','TiB','PiB'][i]+(speed?'/s':'')
+}
+function age(t){return t>=86400?Math.floor(t/86400)+'d '+Math.floor(t%86400/3600)+'h':t>=3600?Math.floor(t/3600)+'h '+Math.floor(t%3600/60)+'m':t>=60?Math.floor(t/60)+'m':Math.max(0,Math.floor(t))+'s'}
+function ratio(n){return n>=0&&n!=null?(n>=9999?'∞':Number(n).toFixed(2)):'—'}
+const sum=(a,k)=>a.reduce((v,t)=>v+Number(t[k]||0),0),dialog=$('dialog');
+let data=demo?sample():null,view='Transfers',tab='All',query='',sort='',dir=-1,period=5,samples=[],toastID,busy=false,revision=0;
+const pages={Transfers:'transfer',Automation:'auto',Storage:'drive',History:'history',Activity:'activity'};
+function msg(s){
+ const e=dialog.open?$('.error'):$('#toast');e.hidden=false;e.textContent=s;
+ if(!dialog.open){clearTimeout(toastID);toastID=setTimeout(()=>e.hidden=true,3600)}
+}
+async function request(){throw Error('Offline preview')}
+function record(){
+ let now=Date.now(),d=data.down??sum(data.torrents,'down'),u=data.up??sum(data.torrents,'up');
+ if(!data.qb)return;
+ if(demo&&!samples.length){
+ let seed=12;const rand=()=>((seed=seed*16807%2147483647)/2147483647-.5);
+ for(let i=-1200;i<0;i++){
+ const wave=(a,b,c)=>Math.max(.06,.58+.26*Math.sin(i/a)+.2*Math.cos(i/b)+.08*Math.sin(i/c)+rand()*.18);
+ samples.push([now+3000*i,d*wave(6,14,2.4),u*wave(9,4.7,1.8)])
+ }}
+ samples.push([now,d,u]);samples=samples.filter(r=>now-r[0]<3600000)
+}
+Object.assign(paths,{
+ transfer:'M4 8h16l-5-5M20 16H4l5 5',auto:'M3 5h6v6H3zM15 13h6v6h-6zM9 8h5q4 0 4 5M3 19h5q2 0 2-2v-2',
+ activity:'M2 12h5l3-8 4 16 3-8h5',compact:'M3 5h18M3 10h18M3 15h18M3 20h18',
+ expand:'M3 4h18v5H3zM3 15h18v5H3z',more:'M5 12h.1M12 12h.1M19 12h.1',next:'M9 5l7 7-7 7',
+ network:'M2 12a10 10 0 1 0 20 0 10 10 0 0 0-20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20',
+ sort:'M3 6h11M3 12h8M3 18h5M18 5v14l-4-4m4 4 4-4',
+ sliders:'M3 6h5m4 0h9M3 18h9m4 0h5M8 4h4v4H8zM12 16h4v4h-4z',
+ arrowDown:'M19 5 5 19M5 7v12h12',arrowUp:'M5 19 19 5H7m12 0v12',divide:'M4 12h16M12 5h.1M12 19h.1',
+ target:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ archive:'M3 4h18v5H3zM5 9v11h14V9m-9 4h4'
+});
+let tracker='',dense=false,visibleCount=100;
+const periods=[1,5,15,60];
+const duration=m=>m===60?'1h':m+'m';
+const navButton=(p,key)=>`<button title="${p}" aria-label="${p}" data-act="page" data-id="${p}" class="${view===p?'on':''}" ${view===p?'aria-current="page"':''}>${icon(key)}${p}${p==='Transfers'?'<b>'+data.torrents.length+'</b>':''}</button>`;
+function renderPage(){
+ document.body.classList.remove('opening');
+ document.title='Bountix • '+view;
+ $('h1').textContent=view;
+ $('#gear').innerHTML=icon('gear');
+ $('.search').hidden=view==='History';
+ $('.utility').hidden=isSpecial();
+ replaceIfChanged('#bulk','');
+ $('#add').innerHTML=isSpecial()?'<button class="edit" data-act="refresh">Refresh</button>':view==='Activity'?'':`<button class="primary" data-act="${view==='Transfers'?'add':'new'}">${icon('add')}${view==='Transfers'?'Add torrent':'New filter'}</button>`;
+ $('.search').innerHTML=icon('search')+'<input type="search" aria-label="Search '+view.toLowerCase()+'" autocomplete="off" placeholder="Search '+(view==='Transfers'?'torrents':view==='Automation'?'filters':view==='Storage'?'files':'activity')+'" value="'+esc(query)+'"><kbd>/</kbd>';
+ $('.search input').oninput=e=>{query=e.target.value;marked.clear();visibleCount=100;listing()};
+ $('#monitor').innerHTML=view!=='Transfers'?'':`<div class="levels">
+ <div><div class="measure">${icon('arrowDown','orange')}Download</div><div id="dn" class="num"></div></div>
+ <div><button class="measure inspectUp" data-act="uploadCheck" title="Check upload limits" aria-label="Check upload limits">${icon('arrowUp')}Upload${icon('next')}</button><div id="ul" class="num"></div></div>
+ <div class="rateTotal"><div class="measure">${icon('divide')}Share ratio</div><div class="num" id="share"></div></div>
+ <div class="chooser" role="group" aria-label="Chart range"></div>
+ <select class="periodMenu" aria-label="Chart range">${periods.map(n=>'<option value="'+n+'" '+(period===n?'selected':'')+'>'+duration(n)+'</option>').join('')}</select></div>
+ <div class="plot"></div><div class="axis"></div>`;
+ if(view==='Transfers')$('.periodMenu').onchange=e=>act('period',e.target.value);
+ $('#sectionTitle').innerHTML=view==='Automation'?'<h3>Other autobrr filters</h3>':'';
+ visibleCount=100;render()
+}
+function replaceIfChanged(selector,html){
+ const e=$(selector);
+ if(e._markup!==html){e.innerHTML=html;e._markup=html}
+}
+function sources(){
+ const map=new Map;
+ for(const t of data.torrents){let s=t.tracker||'No tracker';map.set(s,(map.get(s)||0)+1)}
+ return [...map].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
+}
+function sourceButton([s,n]){
+ const label=s.split(/[ .-]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+ return `<button class="source ${s===tracker&&view==='Transfers'?'on':''}" title="${esc(s)}" data-act="source" data-id="${esc(s)}">${s?'<i class="'+(s==='TorrentLeech'?'tl':'')+'">'+(s==='TorrentLeech'?'TL':esc(label||'·'))+'</i>':icon('network')}<span>${esc(s||'All trackers')}</span><b>${n}</b></button>`
+}
+function storage(){
+ const known=data.total>0&&data.free!=null&&data.free>=0;
+ const used=known?Math.min(100,Math.max(0,Math.round(100*(1-data.free/data.total)))):null;
+ return `<div class="spec">${icon('drive')}Storage<b>${known?used+'%':''}</b></div>
+ ${known?'<div class="meter" style="--n:'+used+'%"></div>':''}
+ <div class="small">${bytes(data.free)} free${known?' of '+bytes(data.total):''}</div>
+ <div class="totals">${[['Downloaded',bytes(data.downloaded)],['Uploaded',bytes(data.uploaded)],['Share ratio',data.downloaded?ratio(data.uploaded/data.downloaded):'—']].map(([k,v])=>'<div class="between">'+k+'<b>'+v+'</b></div>').join('')}</div>`
+}
+function render(){
+ $('#alerts').textContent=data.errors.join(' · ');
+ replaceIfChanged('nav',Object.entries(pages).map(([p,k])=>navButton(p,k)).join(''));
+ replaceIfChanged('#connection','<i class="led '+(demo?'demo':data.errors.length?'fault':'')+'"></i>'+(demo?'Demo mode':data.errors.length?'Check services':'Connected'));
+ const all=sources();
+ replaceIfChanged('#sources','<div class="sectionLabel">Trackers</div>'+sourceButton(['',data.torrents.length])+all.slice(0,5).map(sourceButton).join('')+(all.length>5?'<button class="source" data-act="sources">'+icon('more')+'All '+all.length+' trackers</button>':''));
+ replaceIfChanged('#storage',storage());
+ if(view==='Transfers')draw();
+ rssPanel();listing()
+}
+function draw(){
+ const now=demo?samples.at(-1)?.[0]||Date.now():Date.now(),span=period*60000,points=samples.filter(p=>now-p[0]<=span);
+ const rate=v=>bytes(v,true).replace(/ (.+)$/,' <span>$1</span>');
+ $('#dn').innerHTML=data.qb?rate(data.down??sum(data.torrents,'down')):'—';
+ $('#ul').innerHTML=data.qb?rate(data.up??sum(data.torrents,'up')):'—';
+ if(data.upLimit>0)$('#ul').insertAdjacentHTML('beforeend','<div class="checkLimit">Cap '+bytes(data.upLimit*1024,true)+'</div>');
+ $('#share').textContent=data.downloaded?ratio(data.uploaded/data.downloaded):'—';
+ replaceIfChanged('.chooser',periods.map(n=>`<button class="${period===n?'active':''}" data-act="period" data-id="${n}" aria-pressed="${n===period}">${duration(n)}</button>`).join(''));
+ const plot=$('.plot'),cols=Math.max(58,Math.min(320,Math.floor((plot.clientWidth||900)/4.5)));
+ const high=1.065*Math.max(1,...points.flatMap(p=>p.slice(1)));
+ let svg='<svg viewBox="0 0 '+cols+' 160" preserveAspectRatio="none" role="img" aria-label="Traffic history. Upload above the axis, download below.">';
+ for(let i=0;i<=5;i++)svg+='<path d="M'+(i*cols/5)+' 0v160" stroke="var(--line)" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
+ for(let y of [9,44,80,116,151])svg+='<path d="M0 '+y+'h'+cols+'" stroke="'+(y===80?'var(--line)':'var(--weak)')+'" vector-effect="non-scaling-stroke"/>';
+ let lines=['','',''],index=0;
+ for(let i=0;i<cols;i++){
+ const at=now-span+(i+1)*span/cols;
+ while(index+1<points.length&&points[index+1][0]<=at)index++;
+ const a=points[index],b=points[index+1]||a;
+ if(!a||at<a[0]||at-a[0]>Math.max(9000,span/cols*1.5))continue;
+ const k=b[0]!==a[0]&&b[0]-a[0]<12000?(at-a[0])/(b[0]-a[0]):0;
+ for(const j of [1,2]){
+ const v=(a[j]+(b[j]-a[j])*k)/high;
+ if(v>0)lines[j]+='M'+(i+.5)+' '+(j===1?83:77)+'v'+((j===1?1:-1)*Math.max(v*74,1)).toFixed(2)
+ }}
+ for(let j of [1,2])svg+='<path fill="none" stroke="'+(j===1?'var(--orange)':'var(--trace)')+'" stroke-width=".64" d="'+lines[j]+'"/>';
+ plot.innerHTML=svg+'</svg><div class="cursor" hidden><div class="readout"></div></div>';
+ $('.axis').innerHTML=[5,4,3,2,1,0].map(i=>'<span>'+(i===0?'Now':period===1?i*12+'s':i*period/5+'m')+'</span>').join('');
+ plot.onpointermove=e=>{if(!points.length)return;const r=plot.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,tm=now+(x-1)*span;
+ const p=points.reduce((a,b)=>Math.abs(a[0]-tm)<Math.abs(b[0]-tm)?a:b);
+ const cur=$('.cursor');cur.hidden=Math.abs(tm-p[0])>Math.max(7500,span/cols*1.5);cur.style.left=(1-(now-p[0])/span)*100+'%';
+ $('.readout').style.left=x>.5?'-139px':'7px';$('.readout').innerHTML=new Date(p[0]).toLocaleTimeString()+'<div>↑ '+bytes(p[2],true)+'</div><span>↓ '+bytes(p[1],true)+'</span>'};
+ plot.onpointerleave=()=>$('.cursor').hidden=true;
+}
+function fileKind(name){
+ const n=name.toLowerCase().replace(/\.(?:torrent|!qb)$/,'');
+ if(/\.(?:mp4|mkv|avi|m4v|mov|wmv|webm|flv|vob|mpe?g|m2ts|mts|ts|ogv|3gp|dcp)$/.test(n))return 'Video';
+ if(/\.(?:flac|mp3|wav|ogg|opus|m4a|aac|alac|aiff?|wma|ape|dsf)$/.test(n))return 'Audio';
+ if(/\.(?:iso|img|dmg|nrg|vhdx?)$/.test(n))return 'Disc image';
+ if(/\.(?:zip|rar|tar|7z|gz|tgz|bz2|xz|zst|cbz|cbr)$/.test(n))return 'Archive';
+ if(/\.(?:png|jpe?g|heic|webp|gif|tiff?|avif)$/.test(n))return 'Image';
+ if(/\.(?:pdf|e?pub|mobi|txt|docx?|rtf|srt|ass|vtt)$/.test(n))return 'Document';
+ const tags=n.replace(/[^a-z0-9]+/g,' ');
+ if(/\b(?:movie|[248]k|(?:480|576|720|1080|1440|2160|4320)[pi]|[xh]26[45]|hevc|av1|blu ?ray|bdrip|web ?(?:dl|rip)|s\d{1,3}e\d{1,4}|mkv|mp4)\b/.test(tags))return 'Video';
+ if(/\b(?:flac|mp3|alac|lossless)\b/.test(tags))return 'Audio';
+ return 'Torrent';
+}
+function fileArt(t){
+ const kind=fileKind(t.name);
+ const [ink,bg,path]={
+  Video:['#df4e17','#ffede4',''],
+  Audio:['#137354','#e1f3e9',paths.music],
+  'Disc image':['#42609c','#e8eef9',paths.disc],
+  Archive:['#995807','#fff0d5',paths.box],
+  Image:['#8050ae','#f1eafb','M3 4h18v16H3zM3 17l6-6 5 5 3-3 4 4M16 8a1.5 1.5 0 1 0 0 .01'],
+  Document:['#556573','#e9edf0','M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h6'],
+  Torrent:['#50554d','#edefeb','M3 8h18v12H3zM3 8V5h7l2 3M12 11v6m-3-3 3 3 3-3']
+ }[kind];
+ const mark=kind==='Video'
+  ? '<rect x="6" y="8" width="24" height="20" rx="4" fill="currentColor"/><path fill="white" d="M15 13.8q0-1 1-.5l7 4.1q1 .6 0 1.2l-7 4.1q-1 .5-1-.5Z"/>'
+  : '<path transform="translate(6 6)" d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+ return '<svg class="file" role="img" aria-label="'+kind+'" viewBox="0 0 36 36" style="color:'+ink+'"><title>'+kind+'</title><rect width="36" height="36" rx="9" fill="'+bg+'"/>'+mark+'</svg>';
+}
+function state(t){
+ const [cls,sym]=({Downloading:['down','arrowDown'],Seeding:['up','arrowUp'],Paused:['muted','pause'],Error:['bad','error']})[t.state]||['muted','activity'];
+ const pc=Math.max(0,Math.min(100,Math.floor(t.progress*100))),loading=t.state==='Downloading';
+ const speed=t.down?'↓ '+bytes(t.down,true):t.up?'↑ '+bytes(t.up,true):'';
+ return `<div class="state"><div class="stateLabel ${cls}" title="${esc(t.state)}">${icon(sym)}${loading?'<span class="pc" aria-label="Downloading '+pc+' percent">'+pc+'%</span>':esc(t.state)}</div>${loading||t.state==='Paused'&&pc<100?'<div class="track '+(loading?'':'paused')+'"><i style="width:'+pc+'%"></i></div>':''}<span class="inlineSpeed">${bytes(t.size)}${speed?' · '+speed:''}</span></div>`
+}
+function transferRow(t){
+ const paused=t.state==='Paused',label=paused?'Resume':'Pause',id=esc(t.hash),name=esc(t.name);
+ const auto=t.cleanup?.enabled;
+ return `<div class="grid torrentRow entry" data-act="torrent" data-id="${id}">
+ <div class="flex"><input type="checkbox" class="check" data-act="pickRow" data-id="${id}" aria-label="Select ${name}" ${chosen.has(t.hash)?'checked':''}>${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="torrent" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Freeleech':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
+ ${state(t)}<div class="cell sizeCell">${bytes(t.size)}</div>
+ ${['down','up'].map(k=>'<div class="cell '+(k==='down'?'downloadCell ':'uploadCell ')+(t[k]?k:'zero')+'">'+(t[k]?bytes(t[k],true):'—')+'</div>').join('')}
+ <div class="cell ratioCell">${ratio(t.ratio)}${auto?'<div class="target">of '+ratio(t.cleanup.target)+'</div>':''}</div>
+ <div class="actionGroup"><button class="transport" title="${label}" aria-label="${label} ${name}" data-act="${paused?'resume':'pause'}" data-id="${id}">${icon(paused?'play':'pause',paused?'play':'')}</button><button class="more" data-act="torrent" data-id="${id}" aria-label="Details for ${name}" title="Details and actions">${icon('more')}</button></div></div>`
+}
+function filterRow(f,ts){
+ const d=sum(ts,'downloaded'),u=sum(ts,'uploaded'),id=esc(f.id),name=esc(f.name);
+ return `<div class="grid ruleRow entry" data-act="filter" data-id="${id}"><div class="flex"><div class="ruleMark ${f.enabled?'live':''}">${icon('auto')}</div><div class="copy"><button class="name" data-act="filter" data-id="${id}">${name}</button><div class="sub">${esc(f.match||'Advanced rules')}</div><span class="ruleStats">${ts.length} linked · ${bytes(u)} up · ${d?ratio(u/d):'—'} ratio</span></div></div><span class="cell">${ts.length}</span><span class="cell">${bytes(u)}</span><span class="cell">${d?ratio(u/d):'—'}</span><button class="switch ${f.enabled?'on':''}" role="switch" aria-label="${name}" aria-checked="${!!f.enabled}" data-act="toggle" data-id="${id}"></button></div>`
+}
+function releaseRow(r){
+ const id=data.releases.indexOf(r),[cls,sym]=({Approved:['good','check'],Rejected:['muted','close'],Error:['bad','error'],Removed:['muted','archive']})[r.status]||['muted','activity'];
+ return `<div class="grid eventRow entry" data-act="release" data-id="${id}"><div class="flex"><div class="eventMark ${cls}">${icon(sym)}</div><div class="copy"><button class="name" data-act="release" data-id="${id}">${esc(r.name)}</button><div class="sub">${esc(r.tracker||'No tracker')}<span class="mobileOnly"> · ${date(r.time)}</span></div></div></div><div class="eventSource clip">${esc(r.filter||'No filter')}</div><div class="decision ${cls}">${esc(r.status)}</div><div class="timestamp">${date(r.time)}</div>${icon('next','muted chevron')}</div>`
+}
+
+const date=t=>isNaN(Date.parse(t))?'—':new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const pairs=rows=>rows.map(([k,v])=>'<div class="between"><span class="muted">'+esc(k)+'</span><span>'+esc(v)+'</span></div>').join('');
+const native=key=>data.links[key]?`<a target="_blank" rel="noopener noreferrer" href="${esc(data.links[key])}">${key==='qb'?'qBittorrent':'autobrr'}${icon('external')}</a>`:'';
+const columns=[['Torrent','name',''],['Status','state',''],['Size','size','sizeCell'],['Down','down','downloadCell'],['Up','up','uploadCell'],['Ratio','ratio','ratioCell']];
+function listing(){
+ if(isSpecial())return panelListing();
+ const transfer=view==='Transfers',auto=view==='Automation';
+ const items=transfer?data.torrents:auto?data.filters:data.releases;
+ const labels=transfer?['All','Downloading','Seeding','Paused']:auto?['All','Enabled','Disabled']:['All','Approved','Rejected','Removed','Error'];
+ const match=(t,id)=>id==='All'||(transfer?t.state:auto?(t.enabled?'Enabled':'Disabled'):t.status)===id;
+ const shown=items.filter(t=>(!transfer||!tracker||(t.tracker||'No tracker')===tracker)&&[t.name,t.tracker,t.filter,t.match].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+ const rows=shown.filter(t=>match(t,tab));
+ if(transfer&&sort)rows.sort((a,b)=>dir*(typeof a[sort]==='number'?a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]))));
+ replaceIfChanged('#sourceFilter',transfer&&(tracker||query)?'<button data-act="clear"><span class="clip">'+esc([tracker,query].filter(Boolean).join(' · '))+'</span>'+icon('close')+'</button>':'');
+ replaceIfChanged('.tabs',labels.map(l=>`<button data-act="tab" data-id="${l}" aria-pressed="${l===tab}" class="${l===tab?'on':''}">${l}<b class="tabCount">${shown.filter(t=>match(t,l)).length}</b></button>`).join(''));
+ replaceIfChanged('#actions',transfer?`<button class="icon" data-act="speed" title="Global speed limits" aria-label="Global speed limits">${icon('gauge')}</button><button class="icon mobileOnly" title="Trackers" aria-label="Filter by tracker" data-act="sources">${icon('sliders')}</button><button class="icon ${sort?'pressed':''}" title="Sort transfers" aria-label="Sort transfers" data-act="sorting">${icon('sort')}</button><button class="icon density ${dense?'pressed':''}" aria-label="Compact rows" aria-pressed="${dense}" title="${dense?'Comfortable':'Compact'} rows" data-act="density">${icon(dense?'expand':'compact')}</button>`:'');
+ const focus=document.activeElement,old=focus?.closest('#listing')?[focus.dataset.act,focus.dataset.id]:null;
+ const list=$('#listing');list.className=dense&&transfer?'dense':'';
+ const subset=rows.slice(0,visibleCount);
+ if(transfer)bulkBar(rows);
+ const offline=!demo&&(transfer?!data.qb:auto?!data.auto:!data.releases.length&&data.errors.some(s=>s.includes('releases')));
+ let html='';
+ if(offline)html='<div class="blank"><b>Waiting for '+(transfer?'qBittorrent':'autobrr')+'</b>Check service access in Settings. Bountix will retry automatically.</div>';
+ else if(!rows.length){
+ const filtered=query||tab!=='All'||tracker;
+ html='<div class="blank"><b>'+(filtered?'No matches':transfer?'No transfers':auto?'No other filters':'No recent activity')+'</b>'+(filtered?'<button data-act="clear" class="down">Clear filters</button>':transfer?'Add a magnet link or a torrent file.':auto?'Add a filter to match other releases.':'New releases will appear here.')+'</div>'
+ }else if(transfer){
+ html='<div class="grid torrentRow th">'+columns.map(([s,k,c])=>`<button class="${c}" data-act="sort" data-id="${k}">${s}${sort===k?icon(dir>0?'up':'down'):''}</button>`).join('')+'<span></span></div>'+subset.map(transferRow).join('')
+ }else if(auto){
+ const linked=new Map;for(const t of data.torrents){if(!linked.has(t.filter))linked.set(t.filter,[]);linked.get(t.filter).push(t)}
+ html='<div class="grid ruleRow th"><span>Filter</span><span>Linked</span><span>Uploaded</span><span>Ratio</span><span>Active</span></div>'+subset.map(f=>filterRow(f,linked.get(f.name)||[])).join('')
+ }else{
+ html='<div class="grid eventRow th"><span>Release</span><span class="eventSource">Rule</span><span>Result</span><span>Time</span></div>'+subset.map(releaseRow).join('')
+ }
+ replaceIfChanged('#listing',html);
+ replaceIfChanged('footer',rows.length&&!offline?`<div class="foot"><span>${subset.length} of ${rows.length} ${transfer?'transfers':auto?'filters':'events'}</span>${rows.length>subset.length?'<button data-act="more" class="edit">Load more</button>':''}</div>`:'');
+ if(old)[...list.querySelectorAll('button')].find(b=>b.dataset.act===old[0]&&b.dataset.id===old[1])?.focus({preventScroll:true})
+}
+function rssPanel(){
+ const r=data.rss||{},count=data.torrents.filter(t=>t.cleanup).length;
+ const state=r.held?'Storage guard':r.problem?'Check autobrr':r.live?'IRC connected':r.enabled?'Waiting for IRC':r.configured?'Paused':'Set up IRC';
+ const signal='<svg class="broadcast" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="21" r="3" fill="currentColor"/><path d="M17 14a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14M11 8a18 18 0 0 0 0 26m26 0a18 18 0 0 0 0-26M24 24v16m-6 0h12"/></svg>';
+ replaceIfChanged('#rss',view!=='Automation'?'':`<div class="feed"><div class="rssTop"><div class="flex">${signal}<div class="rssTitle"><h2>TorrentLeech</h2><div class="run ${r.live?'':'off'}">${r.live?'<i class="led"></i>':''}${state}</div></div></div><button data-act="rss" class="${r.configured?'edit':'primary'}">${r.configured?'Edit rule':'Set up'}${icon('next')}</button></div>
+ <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>Freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>${r.deleteFiles?'Torrent and files':'Torrent only, keep files'}</b></div></div>
+ <div class="rail"><p class="help">${esc(r.note||'Connect autobrr to receive live announcements.')}</p>${r.configured||count?'<button class="down" data-act="managed">'+count+' managed '+icon('arrowUp')+'</button>':''}</div></div>`)
+}
+function modal(title,body,submit){
+ if(exiting){exiting.cancel();exiting=null}
+ const kicker=title==='Connections'?'Settings':title==='Add torrent'||title==='Remove torrent?'?'qBittorrent':title==='Seeding target'||title==='TorrentLeech IRC'?'TorrentLeech':view;
+ dialog.innerHTML='<div class="kicker">'+esc(kicker)+'</div><div class="between sheetHead"><h2 id="sheetTitle">'+esc(title)+'</h2><button class="icon" aria-label="Close" data-act="close">'+icon('close')+'</button></div>'+(submit?'<form>':'<div class="content">')+body+'<div class="error" role="alert"></div>'+(submit?'</form>':'</div>');
+ if(submit)$('dialog form').onsubmit=e=>{e.preventDefault();submit(new FormData(e.target)).catch(err=>msg(err.message))};
+ if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+ if(title==='Seeding target'){
+ const field=$('dialog [name=enabled]'),choice=$('dialog .deleteChoice');
+ field.onchange=()=>choice.hidden=field.value==='0';field.onchange()
+ }
+ const input=$('dialog input[name="target"]');
+ if(input){input.oninput=()=>{for(const el of dialog.querySelectorAll('[data-act="pick"]'))el.classList.toggle('chosen',+el.dataset.id===+input.value)};input.oninput()}
+}
+
+function simulate(op,p){
+ let t=data.torrents.find(t=>t.hash===p.hash),f=data.filters.find(f=>f.id===p.id);
+ if(op==='speed')Object.assign(t||data,{upLimit:p.upLimit,downLimit:p.downLimit});
+ if(op==='guard'){data.rss.reserve=p.reserve;data.rss.held=!!(data.rss.enabled&&p.reserve*2**30>data.free)}
+ if(op==='bulk')for(const item of p.items){if(p.action==='target')Object.assign(data.torrents.find(x=>x.hash===item.hash).cleanup,{enabled:true,target:p.target,hours:p.hours});else simulate(p.action,{...item,deleteFiles:p.deleteFiles})}
+ if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
+ if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
+ if(op==='remove'){if(previewFiles){if(p.deleteFiles)previewFiles=previewFiles.filter(f=>f.path!=='Transfers/'+t.name);else for(const f of previewFiles)if(f.path==='Transfers/'+t.name)f.state='Leftovers'}if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
+ if(op==='torrentleech'){data.rss={...data.rss,...p,configured:true,live:p.enabled,note:p.enabled?'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.':'Downloads paused. Existing seeding targets still apply.'}}
+ if(op==='cleanup')t.cleanup={...t.cleanup,...p};
+ if(op==='toggle')f.enabled=p.enabled;
+ if(op==='new')data.filters.unshift({...p,id:Date.now(),enabled:false});
+ if(op==='add'){
+ let name=p.fileName||new URL(p.magnet).searchParams.get('dn')||'Magnet transfer';
+ data.torrents.unshift({hash:String(Date.now()),name,tracker:'Demo',size:0,progress:0,ratio:0,state:'Queued',up:0,down:0,uploaded:0,downloaded:0,added:Date.now()/1000,seed:0})}
+}
+async function mutate(op,p,notice){
+ if(busy)return;
+ busy=true;revision++;
+ try{
+ if(demo)simulate(op,p);else await request(op,p);
+ if(op==='bulk')chosen.clear();
+ dialog.close();msg((demo?'Demo · ':'')+notice);
+ if(demo){record();render()}else await refresh(true)
+ }catch(e){msg(e.message)}finally{busy=false}
+}
+const eraseChoice=v=>`<label class="deleteChoice"><input name="erase" type="checkbox" ${v.deleteFiles?'checked':''}>Delete files at target<small>Deletes downloaded files permanently when the ratio and seed time are reached.</small></label>`;
+const targetFields=(v)=>`<div class="picks">${[1,1.5,2,3].map(n=>'<button type="button" data-act="pick" data-id="'+n+'">'+n.toFixed(1)+'×</button>').join('')}</div><div class="thresholds"><label>Remove at ratio<input aria-label="Remove at ratio" name="target" type="number" required min="0.01" max="9998" step="0.01" placeholder="e.g. 2.00" value="${v.target??''}"></label><label>Minimum seed hours<input aria-label="Minimum seed hours" name="hours" type="number" required min="0" max="87600" step="0.01" value="${v.hours||0}"></label></div>`;
+const describe=v=>'Ratio '+ratio(v.target)+(v.hours?' + '+v.hours+'h':'');
+function editRule(){
+ const r=data.rss,smart=r.smart||{}, setup=!r.fid&&!demo;
+ modal('TorrentLeech IRC',`
+ ${demo?'<p class="help">Demo only. No tracker connection.</p>':''}
+ ${setup&&!r.hasIndexer?'<label>RSS key<input type="password" autocomplete="new-password" name="key" maxlength="120" required placeholder="Your 20-character key"></label><p class="help">autobrr uses this key to fetch .torrent files. Use a fresh key if you previously shared yours.</p>':''}
+ ${setup&&!r.hasNetwork?'<label>IRC bot nickname<input name="nick" required minlength="2" maxlength="30" autocomplete="off" placeholder="username_bot"></label>':''}
+ ${setup&&r.hasIndexer?'<p class="help">Using your existing TorrentLeech IRC indexer. Manage its key in autobrr.</p>':''}
+ ${setup?`<label>Download client<select name="client" required>${data.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')||'<option value="">Connect qBittorrent in autobrr first</option>'}</select></label>`:''}
+ <label>New freeleech announcements<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled||r.held?'selected':''}>Add automatically</option></select></label>
+ <h3>Smart freeleech</h3>
+ <div class="thresholds">${['min','max'].map(k=>`<label>${k==='min'?'Minimum':'Maximum'} · MB<input type="number" min="0" max="100000000" name="${k}MB" value="${smart[k+'MB']||''}" placeholder="Any size"></label>`).join('')}</div>
+ <label>Categories<input name="categories" placeholder="All categories" value="${esc(smart.categories||'')}" maxlength="300"></label>
+ <label>Daily download limit<input name="daily" type="number" min="0" max="10000" value="${smart.daily||''}" placeholder="Unlimited"></label>
+ <p class="help">Use tracker category names separated by commas, such as Movies*, TV*. Leave limits blank for unrestricted freeleech matches.</p>
+ <h3>Automatic cleanup</h3>${targetFields(r)}${eraseChoice(r)}
+ <p class="help">autobrr watches #tlannounces and sends matches directly to qBittorrent. Disable duplicate TorrentLeech download rules first.</p>
+ <p class="help">Changes apply to new transfers. Pausing the rule leaves existing cleanup active.</p>
+ <button class="primary">${r.configured?'Save rule':'Connect autobrr'}</button>`,async fd=>{
+ const p={smart:{minMB:+fd.get('minMB')||0,maxMB:+fd.get('maxMB')||0,daily:+fd.get('daily')||0,categories:(fd.get('categories')||'').trim()},deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
+ if(setup)Object.assign(p,{client:+fd.get('client'),key:(fd.get('key')||'').trim(),nick:(fd.get('nick')||'').trim()});
+ await mutate('torrentleech',p,'TorrentLeech rule saved')
+ })
+}
+function editLimit(t){
+ const c=t.cleanup;
+ modal('Seeding target','<p class="help">'+esc(t.name)+'</p>'+pairs([['Current ratio',ratio(t.ratio)],['Seeding time',age(t.seed)]])+
+ `<label>When the target is reached<select name="enabled"><option value="1">Remove torrent</option><option value="0" ${!c.enabled?'selected':''}>Keep seeding</option></select></label>
+ ${targetFields(c)}${eraseChoice(c)}
+ <p class="help">Both limits apply after completion. A target already reached may trigger removal on the next check. This changes only this torrent.</p><button class="primary">Save target</button>`,async fd=>{
+ await mutate('cleanup',{hash:t.hash,tag:c.tag,deleteFiles:fd.get('enabled')==='1'&&!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
+ })
+}
+
+function askRemove(t){
+ modal('Remove torrent?',
+  '<div class="flex removalFile">'+fileArt(t)+'<div class="copy"><p>'+esc(t.name)+'</p><small>'+bytes(t.size)+' · '+esc(t.state)+'</small></div></div>'+
+  (t.cleanup?'<p class="warn">Removing now stops seeding. Check your tracker’s seeding requirements first.</p>':'')+
+  '<label class="deleteChoice"><input id="deleteFiles" type="checkbox" autocomplete="off" aria-describedby="deleteHint"><span>Also delete files from disk</span>'+
+  '<small id="deleteHint" aria-live="polite">Only the torrent will be removed from qBittorrent. Your files will stay on disk.</small></label>'+
+  '<div class="links removalActions"><button data-act="close">Cancel</button><button id="confirmRemove" class="danger">Remove torrent</button></div>');
+ const choice=$('#deleteFiles'),hint=$('#deleteHint'),confirm=$('#confirmRemove');
+ const keepText=hint.textContent;
+ choice.checked=false;
+ choice.onchange=()=>{
+  hint.textContent=choice.checked?'This deletes all downloaded files for this torrent, including partial downloads. You can’t undo this in Bountix.':keepText;
+  confirm.textContent=choice.checked?'Remove and delete files':'Remove torrent';
+  confirm.classList.toggle('destructive',choice.checked);
+ };
+ confirm.onclick=()=>{
+  const current=data.torrents.find(row=>row.hash===t.hash);
+  if(!current||current.added!==t.added||current.name!==t.name)return msg('This transfer changed. Close this panel and select it again.');
+  const deleteFiles=choice.checked;
+  mutate('remove',{hash:t.hash,added:t.added,deleteFiles},deleteFiles?'Torrent and file deletion requested':'Removal requested · Files kept');
+ };
+}
+
+const chosen=new Map,marked=new Set;
+let displayed=[],disk=null,historyRows=null,folder='',order='size',days=7,pageError='',sequence=0;
+const isDark=()=>document.documentElement.classList.contains('dark');
+function theme(dark){
+ document.documentElement.classList.toggle('dark',dark);
+ try{localStorage.setItem('bountix-preview-theme',dark?'dark':'light')}catch{}
+ const el=$('#theme');
+ el.innerHTML=icon(dark?'sun':'moon');
+ el.title=dark?'Light mode':'Dark mode';
+ el.setAttribute('aria-label',el.title)
+}
+Object.assign(paths,{
+ history:'M3 11a9 9 0 1 1 2 7M3 4v7h6m3-4v6l4 2',
+ moon:'M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ folder:'M3 5h7l2 3h9v12H3z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ gauge:'M3 18a10 10 0 1 1 18 0H3Zm9-4 5-6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3'
+});
+let preference;
+try{preference=localStorage.getItem('bountix-preview-theme')}catch{}
+theme(preference!=='light');
+let checkSeq=0;
+async function uploadDialog(t){
+ const seq=++checkSeq, item=t?{hash:t.hash,added:t.added}:{};
+ modal('Upload check','<p class="help">Reading qBittorrent settings…</p>');
+ const owns=()=>seq===checkSeq&&dialog.open&&$('#sheetTitle').textContent==='Upload check';
+ try{
+ const d=demo?{active:(data.upLimit||0)*1024,normal:(data.upLimit||0)*1024,alternate:10240,alternative:false,scheduled:false,port:49372,connection:'connected',queue:false,slots:-1,torrentSlots:-1,speed:sum(data.torrents,'up'),torrent:(t?.upLimit||0)*1024,peers:t?.up?3:0,seeds:7,swarm:8,torrentSpeed:t?.up}:await request('uploadCheck',item);
+ if(!owns())return;
+ const rate=v=>v==null?'Unknown':v>0?bytes(v,true):'Unlimited';
+ const count=n=>n==null||n<0?'Unknown':n;
+ const limit=n=>n==null?'Unknown':n===-1?'Unlimited':n;
+ const capped=d.active>0||t&&d.torrent>0;
+ const notes=[];
+ if(t&&t.state==='Paused')notes.push('This transfer is paused.');
+ if(t&&d.state==='queuedUP')notes.push('This transfer is waiting for a seeding slot.');
+ if(d.connection==='firewalled')notes.push('qBittorrent reports restricted incoming connections. Check the peer port on the server and at your provider.');
+ if(d.connection==='disconnected')notes.push('qBittorrent reports no network connection.');
+ if(t&&d.peers===0)notes.push('No downloaders are connected to this transfer right now.');
+ if(d.scheduled)notes.push('The schedule can switch the active speed profile automatically.');
+ const rows=[['Current upload',bytes(t?d.torrentSpeed:d.speed,true)],['Active profile',d.alternative?'Alternate':'Normal'],['Active global cap',rate(d.active)]];
+ if(t)rows.push(['Transfer cap',rate(d.torrent)],['Connected downloaders',count(d.peers)],['Swarm downloaders',count(d.swarm)],['Connected seeds',count(d.seeds)]);
+ rows.push(['Connection',d.connection||'Unknown'],['Peer port',d.port||'Unknown'],['Upload slots',limit(d.slots)],['Slots per torrent',limit(d.torrentSlots)],['Seeding queue',d.queue?'On':'Off']);
+ if(d.queue)rows.push(['Active seeding limit',limit(d.maxSeeding)],['Active transfer limit',limit(d.maxActive)]);
+ rows.push(['Normal upload cap',rate(d.normal)],['Alternate upload cap',rate(d.alternate)],['Schedule',d.scheduled?'On':'Off']);
+ const controls=(d.active>0?'<label class="deleteChoice capChoice"><input type="checkbox" name="global">Clear active global upload cap<small>Applies to all transfers in this speed profile.</small></label>':'')+(t&&d.torrent>0?'<label class="deleteChoice capChoice"><input type="checkbox" name="torrent">Clear this transfer’s upload cap</label>':'');
+ modal('Upload check',`<p class="help">${esc(t?.name||'All qBittorrent transfers')}${demo?' · Demo':''}</p>
+ <h3>${capped?'Upload cap set':t?'No active rate cap':'No active global rate cap'}</h3>
+ ${notes.length?'<p class="warn">'+esc(notes.join(' '))+'</p>':''}
+ ${pairs(rows)}<p class="help">Actual upload depends on peers requesting pieces you have. ${t?'':'Open a transfer to check its own limit and peer counts.'}</p>
+ ${controls}${controls?'<button class="primary">Clear selected caps</button>':''}
+ <button class="edit" type="button" data-act="uploadCheck" data-id="${esc(t?.hash||'')}">Check again</button>`,controls?async fd=>{
+ if(!fd.has('global')&&!fd.has('torrent'))throw Error('Select an upload cap to clear.');
+ if(busy)return;
+ busy=true;revision++;
+ try{
+ for(const scope of ['torrent','global'])if(fd.has(scope)){
+ if(demo)(scope==='global'?data:t).upLimit=0;
+ else await request('clearUpload',{...item,scope,alternative:d.alternative,expected:scope==='global'?d.active:d.torrent})
+ }
+ if(!demo)await refresh(true);else render();
+ if(owns())await uploadDialog(t);
+ }finally{busy=false}
+ }:null)
+ }catch(e){if(owns())msg(e.message)}
+}
+
+
+function speedDialog(t){
+ const scope=t?'torrent':'global',v=t||data;
+ modal(t?'Transfer limits':'Global speed limits',`<p class="help">${t?esc(t.name):'Applies to all qBittorrent transfers.'} Use 0 for unlimited.</p>
+ <div class="thresholds">${['down','up'].map(k=>`<label>${k==='down'?'Download':'Upload'} · KiB/s<input type="number" required name="${k}" min="0" max="2097151" value="${v[k+'Limit']||0}"></label>`).join('')}</div>
+ <button class="primary">Save limits</button><button type="button" class="edit" data-act="uploadCheck" data-id="${esc(t?.hash||'')}">Check upload limits</button>`,async fd=>mutate('speed',{scope,hash:t?.hash,added:t?.added,downLimit:+fd.get('down'),upLimit:+fd.get('up')},'Speed limits updated'))
+}
+function bulkBar(rows){
+ displayed=rows;
+ for(const [hash,added] of chosen)if(!rows.some(t=>t.hash===hash&&t.added===added))chosen.delete(hash);
+ replaceIfChanged('#bulk',chosen.size?`<div class="toolbar"><b>${chosen.size} selected</b>
+ <button data-act="selectAll">Select ${Math.min(100,rows.length)}</button><button data-act="clearPick">Clear</button>
+ <button data-act="batch" data-id="pause">${icon('pause')}Pause</button><button data-act="batch" data-id="resume">${icon('play')}Resume</button>
+ <button data-act="batch" data-id="target">Set target</button>
+ <button class="danger" data-act="batch" data-id="remove">Remove</button></div>`:'')
+}
+function batch(action){
+ const list=displayed.filter(t=>chosen.get(t.hash)===t.added&&chosen.has(t.hash));
+ if(!list.length)return;
+ const items=list.map(t=>({hash:t.hash,added:t.added,tag:t.cleanup?.tag}));
+ const go=opts=>mutate('bulk',{items,action,...opts},'Updated '+items.length+' transfers');
+ if(action==='target'){
+ if(list.some(t=>!t.cleanup))return msg('Select only managed TorrentLeech transfers to set targets.');
+ return modal('Set '+items.length+' targets',targetFields(list[0].cleanup)+'<p class="help">Enables cleanup after both limits. Each transfer keeps its current file deletion choice. '+list.filter(t=>t.cleanup.deleteFiles).length+' will delete files.</p><button class="primary">Apply targets</button>',async fd=>go({target:+fd.get('target'),hours:+fd.get('hours')}))
+ }
+ if(action!=='remove')return go({});
+ modal('Remove '+items.length+' transfers?',`<div class="review">${list.map(t=>'<p>'+esc(t.name)+'</p>').join('')}</div>
+ <label class="deleteChoice"><input type="checkbox" name="erase">Also delete files from disk<small>Includes partial downloads. This cannot be undone.</small></label>
+ <button class="danger" id="confirmBatch">Remove torrents only</button>`,async fd=>go({deleteFiles:fd.has('erase')}));
+ $('dialog [name=erase]').onchange=e=>{$('#confirmBatch').textContent=e.target.checked?'Remove and delete files':'Remove torrents only';$('#confirmBatch').classList.toggle('destructive',e.target.checked)}
+}
+function guardDialog(){
+ modal('Storage guard',`<label>Keep free · GiB<input name="reserve" type="number" min="0" max="1000000" value="${data.rss.reserve||0}" required></label>
+ <p class="help">Bountix checks every minute and pauses new TorrentLeech matches below this threshold. It resumes when space returns. Active transfers keep running. A large download can still fill the disk.</p>
+ <p class="help">Set to 0 to disable. Other autobrr filters are unaffected.</p><button class="primary">Save reserve</button>`,async fd=>mutate('guard',{reserve:+fd.get('reserve')},'Storage guard updated'))
+}
+const isSpecial=()=>['Storage','History'].includes(view);
+let previewFiles,historyCheck=0;
+async function loadPanel(){
+ const id=++sequence,kind=view;
+ if(!isSpecial()||kind==='Storage'&&!demo&&!data.managedDisk)return;
+ marked.clear();pageError='';disk=null;historyRows=null;listing();
+ try{
+ let value;
+ if(kind==='History')historyCheck=Date.now();
+ if(!demo)value=await request(kind.toLowerCase());
+ else if(kind==='History')value=Array.from({length:90},(_,i)=>({day:new Date(Date.now()-i*86400000).toISOString().slice(0,10),up:Math.round((9+8*Math.sin(i*3.4))*2**30),down:Math.round((7+6*Math.cos(i*5))*2**30)}));
+ else{
+ if(!previewFiles)previewFiles=[...data.torrents.map(t=>({path:'Transfers/'+t.name,size:t.downloaded,state:t.state==='Paused'?'Managed':t.state})),...['Archive/Render.mov','Archive/Render copy.mov','Old release.iso'].map((path,i)=>({path,state:'Leftovers',size:(i===2?5:3)*2**30,similar:i!==2}))];
+ const totals={};for(const f of previewFiles)totals[f.state]=(totals[f.state]||0)+f.size;
+ value={files:previewFiles,totals}
+ }
+ if(id!==sequence||kind!==view)return;
+ if(kind==='Storage')disk=value;else historyRows=value
+ }catch(e){if(id===sequence)pageError=e.message}
+ if(id===sequence&&kind===view)listing()
+}
+function historyPanel(){
+ if(!historyRows)return '';
+ const since=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
+ const rows=historyRows.filter(r=>r.day>=since),down=sum(rows,'down'),up=sum(rows,'up'),peak=Math.max(1,...rows.flatMap(r=>[r.down,r.up]));
+ return `<section class="feed"><div class="between"><h3>Traffic</h3><div class="chooser">${[7,30,90].map(n=>`<button data-act="days" data-id="${n}" class="${days===n?'active':''}">${n}d</button>`).join('')}</div></div>
+ <div class="steps">${[['Downloaded',bytes(down),'down'],['Uploaded',bytes(up),'up'],['Ratio',ratio(down?up/down:-1),'']].map(([k,v,c])=>`<div class="stage"><span class="micro">${k}</span><b class="${c}">${v}</b></div>`).join('')}</div>
+ <div class="bars">${rows.slice().reverse().map(r=>`<div title="${r.day} · ↓ ${bytes(r.down)} · ↑ ${bytes(r.up)}"><i style="height:${100*r.down/peak}%"></i><i style="height:${100*r.up/peak}%"></i></div>`).join('')}</div>
+ <div class="axis"><span>${rows.at(-1)?.day||''}</span><span>Today · UTC</span></div></section>
+ <p class="help">Daily changes in qBittorrent totals since tracking began. Updated every minute.</p>
+ <div class="daily th"><span>Date</span><span>Down</span><span>Up</span><span>Ratio</span></div>${rows.map(r=>`<div class="daily"><span>${r.day}</span><span class="down">${bytes(r.down)}</span><span class="up">${bytes(r.up)}</span><span>${ratio(r.down?r.up/r.down:-1)}</span></div>`).join('')}`
+}
+
+function storagePanel(){
+ const r=data.rss||{},totals=disk?.totals||{},known=data.total>0&&data.free>=0&&data.free!=null;
+ const parts=[['Downloading','var(--orange)'],['Seeding','var(--green)'],['Managed','var(--purple)'],['Leftovers','var(--sand)']];
+ const accounted=Object.values(totals).reduce((a,b)=>a+b,0);
+ const other=known?Math.max(0,data.total-data.free-accounted):0;
+ const segments=[...parts,['Other','var(--muted)']].map(([key,c])=>[key,c,key==='Other'?other:totals[key]||0]);
+ let html=`<section class="feed"><div class="between"><div><span class="micro">Free space</span><div class="num">${bytes(data.free)} <span>${known?'of '+bytes(data.total):''}</span></div></div><button class="edit" data-act="guard">${icon('sliders')} ${r.held?'Paused':r.reserve?r.reserve+' GiB reserve':'Storage guard'}</button></div>
+ ${known?`<div class="capacity">${segments.map(([k,c,n])=>`<i title="${k} · ${bytes(n)}" style="background:${c};width:${100*n/data.total}%"></i>`).join('')}</div>`:''}
+ ${disk?`<div class="legend">${segments.filter(a=>a[2]).map(([k,c,n])=>`<span><i style="background:${c}"></i>${k} <b>${bytes(n)}</b></span>`).join('')}</div>`:''}
+ ${r.held?'<p class="warn">New TorrentLeech downloads are on hold until space recovers.</p>':''}</section>`;
+ if(!demo&&!data.managedDisk)return html+'<p>File access is available on Bountix-managed installs only.</p>';
+ if(!disk)return html;
+ const filter=query.trim().toLowerCase(),dirs=new Map,rows=[];
+ for(const [index,f] of disk.files.entries()){
+ if(!f.path.startsWith(folder)||!f.path.toLowerCase().includes(filter))continue;
+ if(tab==='Leftovers'&&f.state!=='Leftovers'||tab==='Same size'&&!f.similar)continue;
+ const name=f.path.slice(folder.length);
+ if(name.includes('/')&&!filter&&tab==='All'){
+ const sub=name.split('/')[0]+'/';
+ if(!dirs.has(sub))dirs.set(sub,{path:folder+sub,name:sub.slice(0,-1),dir:true,count:0,size:0});
+ const d=dirs.get(sub);d.size+=f.size;d.count++
+ }else rows.push({...f,index,name})
+ }
+ rows.push(...dirs.values());
+ rows.sort((a,b)=>order==='size'?b.size-a.size||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+ const back=folder.slice(0,-1).split('/').slice(0,-1).join('/');
+ const files=[...marked].map(i=>disk.files[i]);
+ html+=`<div class="between path"><button data-act="folder" data-id="${esc(back?back+'/':'')}">${icon(folder?'arrowUp':'folder')}<span>Downloads / ${esc(folder)}</span></button><button data-act="diskSort">${icon('sort')}${order==='size'?'Largest':'A–Z'}</button></div>
+ <div class="tabs diskTabs">${['All','Leftovers','Same size'].map(k=>`<button data-act="diskTab" data-id="${k}" class="${tab===k?'on':''}">${k}</button>`).join('')}</div>
+ <p class="help">${tab==='Same size'?'Equal size is a hint, not proof of identical contents. ':''}Only unlinked files can be deleted here. Remove active transfers from Transfers first.</p>
+ ${files.length?`<div class="toolbar"><b>${files.length} selected · ${bytes(sum(files,'size'))}</b><button data-act="clearFiles">Clear</button><button class="danger" data-act="erase">Delete from disk</button></div>`:''}`;
+ html+=rows.slice(0,visibleCount).map(f=>`<div class="diskrow">
+ ${f.dir?icon('folder','folder'):f.state==='Leftovers'&&!f.shared?`<input class="check" type="checkbox" aria-label="Select ${esc(f.name)}" data-act="mark" data-id="${f.index}" ${marked.has(f.index)?'checked':''}>`:icon('lock','muted')}
+ <div class="copy">${f.dir?`<button class="name" data-act="folder" data-id="${esc(f.path)}">${esc(f.name)}</button>`:`<div class="name" title="${esc(f.path)}">${esc(f.name)}</div>`}
+ <div class="sub">${f.dir?f.count+' files':f.shared?'Linked file':f.state==='Leftovers'?'Leftover':f.state}${f.similar?' · Same size':''}</div></div><span class="cell">${bytes(f.size)}</span>
+ ${f.dir?`<button class="icon" data-act="folder" aria-label="Open folder" data-id="${esc(f.path)}">${icon('next')}</button>`:f.shared?'':`<a class="icon" title="Download" aria-label="Download ${esc(f.name)}" ${demo?'data-act="fake"':'download href="/api/file?'+esc(new URLSearchParams({path:f.path,stamp:f.stamp}).toString())+'"'}>${icon('download')}</a>`}</div>`).join('');
+ return html+(rows.length?rows.length>visibleCount?'<button class="edit" data-act="more">Load more</button>':'':'<div class="blank">No files here</div>')
+}
+function eraseFiles(){
+ const selected=[...marked].map(i=>disk.files[i]);
+ modal('Delete '+bytes(sum(selected,'size'))+'?',`<div class="review">${selected.map(f=>'<p>'+esc(f.path)+'</p>').join('')}</div><p class="warn">These files will be permanently deleted from Downloads.</p><button class="danger destructive">Delete ${selected.length} from disk</button>`,async ()=>{
+ if(busy)return;
+ busy=true;
+ try{
+ if(demo){previewFiles=previewFiles.filter(f=>!selected.includes(f));data.free+=sum(selected,'size')}
+ else await request('deleteFiles',{files:selected.map(({path,stamp})=>({path,stamp})),confirm:true});
+ dialog.close();msg('Files deleted');await loadPanel()
+ }catch(e){msg(e.message)}finally{busy=false}
+ })
+}
+function panelListing(){
+ for(const id of ['#sourceFilter','.tabs','#actions','footer','#bulk'])replaceIfChanged(id,'');
+ const html=view==='Storage'?storagePanel():historyPanel();
+ const loading=view==='Storage'?!disk&&(demo||data.managedDisk):!historyRows;
+ replaceIfChanged('#listing',html+(pageError?'<p class="warn">'+esc(pageError)+'</p>':loading?'<p class="help">Loading…</p>':''))
+}
+function extra(action,id,t){
+ switch(action){
+ case 'theme':theme(!isDark());break;
+ case 'speed':if(!id||t)speedDialog(t);break;
+ case 'uploadCheck':if(!id||t)uploadDialog(t);break;
+ case 'guard':guardDialog();break;
+ case 'days':days=+id;listing();break;
+ case 'refresh':loadPanel();break;
+ case 'diskSort':order=order==='size'?'name':'size';listing();break;
+ case 'folder':folder=id;tab='All';query='';marked.clear();renderPage();break;
+ case 'diskTab':tab=id;marked.clear();visibleCount=100;listing();break;
+ case 'mark':if(marked.has(+id))marked.delete(+id);else if(marked.size<100)marked.add(+id);else msg('Select up to 100 files.');$('#listing')._markup=null;listing();break;
+ case 'erase':eraseFiles();break;
+ case 'fake':msg('Downloads are disabled in the demo.');break;
+ case 'clearFiles':marked.clear();listing();break;
+ case 'selectAll':chosen.clear();displayed.slice(0,100).forEach(x=>chosen.set(x.hash,x.added));listing();break;
+ case 'clearPick':chosen.clear();listing();break;
+ case 'pickRow':if(!t)break;if(chosen.has(id))chosen.delete(id);else if(chosen.size<100)chosen.set(id,t.added);else msg('Select up to 100 transfers.');$('#listing')._markup=null;listing();break;
+ case 'batch':batch(id);break;
+ }
+}
+
+
+function act(action,id){
+ const t=data.torrents.find(t=>t.hash===id),f=data.filters.find(f=>f.id===+id);
+ switch(action){
+ default:extra(action,id,t);break;
+ case 'close':dialog.close();break;
+  case 'page':view=id;tab='All';query='';tracker=folder=pageError='';chosen.clear();marked.clear();disk=historyRows=null;renderPage();loadPanel();window.scrollTo(0,0);break;
+ case 'period':period=+id;$('.periodMenu').value=id;draw();break;
+ case 'density':dense=!dense;listing();break;
+ case 'more':visibleCount+=100;listing();break;
+ case 'clear':query='';tracker='';tab='All';renderPage();break;
+ case 'sources':modal('Trackers',sourceButton(['',data.torrents.length])+sources().map(sourceButton).join(''));break;
+ case 'source':tracker=id;query='';tab='All';view='Transfers';dialog.close();renderPage();window.scrollTo(0,0);break;
+ case 'sorting':modal('Sort transfers','<label>Sort by<select name="sort"><option value="">Default order</option>'+columns.map(([s,k])=>'<option '+(sort===k?'selected':'')+' value="'+k+'">'+s+'</option>').join('')+'<option value="added" '+(sort==='added'?'selected':'')+'>Date added</option></select></label><label>Direction<select name="dir"><option value="1">Ascending</option><option value="-1" '+(dir===-1?'selected':'')+'>Descending</option></select></label><button class="primary">Apply</button>',async fd=>{sort=fd.get('sort');dir=+fd.get('dir');dialog.close();listing()});break;
+ case 'pick':{const input=$('dialog input[name="target"]');input.value=id;input.oninput();break}
+ case 'tab':tab=id;listing();break;
+ case 'sort':dir=sort===id?-dir:['name','state'].includes(id)?1:-1;sort=id;listing();break;
+
+ case 'demoGoal':if(demo&&t?.cleanup?.enabled){
+ const c=t.cleanup;
+ simulate('remove',{hash:t.hash,deleteFiles:c.deleteFiles});data.releases.shift();
+ data.releases.unshift({name:t.name+' · ratio '+ratio(c.target),status:'Removed',time:new Date().toISOString(),filter:t.filter,tracker:t.tracker});
+ dialog.close();act('page','Activity');msg(c.deleteFiles?'Demo · Torrent and files removed.':'Demo · Target reached. Torrent removed, files kept.')}break;
+ case 'rss':editRule();break;
+ case 'cleanup':if(t?.cleanup)editLimit(t);break;
+ case 'managed':tracker='';view='Transfers';tab='All';query='TorrentLeech · Freeleech';renderPage();window.scrollTo(0,0);break;
+ case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button><button class="edit between" data-act="uploadCheck" data-id="${esc(id)}">Upload check<span>${icon('arrowUp')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
+ case 'ask':if(t)askRemove(t);break;
+ case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;
+ case 'toggle':if(f)mutate('toggle',{id:f.id,enabled:!f.enabled},f.enabled?'Filter disabled':'Filter enabled');break;
+ case 'filter':if(f){
+ const recent=data.releases.filter(r=>r.filter===f.name),linked=data.torrents.filter(t=>t.filter===f.name);
+ modal(f.name,pairs([['Match',f.match||'Advanced rules'],['Recent approvals',recent.filter(r=>r.status==='Approved').length],['Linked torrents',linked.length],['Inferred links',linked.filter(t=>t.source==='Inferred').length],['Uploaded',bytes(sum(linked,'uploaded'))]])+'<p class="help">Totals cover linked torrents still in qBittorrent. Inferred links use a unique name and a nearby approval time. Review advanced conditions in autobrr.</p><div class="links">'+native('auto')+'<button class="primary" data-act="toggle" data-id="'+id+'">'+(f.enabled?'Disable':'Enable')+' filter</button></div>')}break;
+ case 'release':{
+ const r=data.releases[+id];if(!r)break;const links=data.torrents.filter(t=>t.filter&&t.filter===r.filter&&t.name===r.name);
+ modal(r.name,pairs([['Decision',r.status],['Tracker',r.tracker],['Filter',r.filter||'—'],['Time',date(r.time)]])+(links.length===1?'<button class="primary" data-act="torrent" data-id="'+esc(links[0].hash)+'">View matching torrent</button>':''));break}
+ case 'settings':modal('Connections','<button class="edit between" data-act="speed">Global speed limits'+icon('gauge')+'</button><div class="drawerStorage">'+storage()+'</div>'+pairs([['qBittorrent',demo?'Simulated':data.qb?'Connected':'Unavailable'],['autobrr',demo?'Simulated':data.auto?'Connected':'Unavailable']])+'<p class="help">'+(demo?'This preview uses sample transfers. Changes reset when you reload. No files or links are sent anywhere.':'Use the native apps for advanced settings. Service credentials and links are set on the server.')+'</p><div class="links">'+native('qb')+native('auto')+'</div>'+(demo?'<button class="primary" data-act="reset">Reset demo</button>':'<button data-act="logout" class="danger">Sign out</button>'));break;
+ case 'reset':location.reload();break;
+ case 'logout':request('logout',{}).then(()=>location.reload()).catch(e=>msg(e.message));break;
+ case 'add':modal('Add torrent',`<label>Magnet link<input name="magnet" placeholder="magnet:?xt=urn:btih:…" autocomplete="off"></label><label>Or choose a .torrent file<input name="file" type="file" accept=".torrent"></label><p class="help">${demo?'Demo only. Nothing will be uploaded or downloaded.':'Uses the default qBittorrent download folder.'}</p><button class="primary">Add torrent</button>`,async fd=>{
+ const magnet=fd.get('magnet').trim(),file=fd.get('file');
+ if(!!magnet===!!file.size)throw Error('Choose one magnet link or one file.');
+ if(magnet&&!/^magnet:\?[^\s]*xt=urn:bt(?:ih|mh):[a-z0-9]+/i.test(magnet))throw Error('Enter a valid magnet link.');
+ if(file.size&&(!/\.torrent$/i.test(file.name)||file.size>8*1024*1024))throw Error('Choose a .torrent file up to 8 MiB.');
+ let content='';if(file.size&&!demo)content=await new Promise((res,rej)=>{let reader=new FileReader();reader.onload=()=>res(reader.result.split(',')[1]);reader.onerror=rej;reader.readAsDataURL(file)});
+ tab='All';tracker='';query='';$('.search input').value='';
+ await mutate('add',{magnet,fileName:file.name,content},'Torrent submitted')});break;
+ case 'new':if(!data.clients.length){modal('Connect qBittorrent','<p>Add an enabled qBittorrent download client in autobrr first. Check the API token has permission to list download clients.</p><div class="links">'+native('auto')+'</div>');break}
+ modal('New filter',`<label>Filter name<input name="name" required maxlength="70" placeholder="Linux releases"></label><label>Match release name<input name="match" required maxlength="250" placeholder="*ubuntu*"></label><label>Download client<select name="client">${data.clients.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('')}</select></label><p class="help">Matches across your configured indexers. The filter starts disabled so you can review it before enabling downloads.</p><button class="primary">Create filter</button>`,async fd=>{
+ const name=fd.get('name').trim(),match=fd.get('match').trim(),client=+fd.get('client');
+ if(!name||!match.replace(/[*,?\s]/g,''))throw Error('Enter a name and a specific pattern.');
+ if(data.filters.some(f=>f.name.toLowerCase()===name.toLowerCase()))throw Error('Choose a unique name.');
+ tab='All';query='';$('.search input').value='';await mutate('new',{name,match,client},'Disabled filter created')});break;
+ }}
+dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientY<b.top)dialog.close()}});
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(data&&view==='Transfers')draw()},120)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&data)act(b.dataset.act,b.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&e.target.matches('.search input')){query='';e.target.value='';e.target.blur();listing()}
+ if($('#intro'))return; if(e.key==='/'&&view!=='History'&&!dialog.open&&!e.target.matches('input,select')&&$('.search input')){e.preventDefault();$('.search input').focus()}});
+async function refresh(force=false){
+ if(busy&&!force)return;
+ const rev=revision;
+ try{const out=await request('state');if(rev!==revision||!out)return;
+ const first=!data;data=out;record();first?renderPage():render();
+ if(view==='History'&&Date.now()-historyCheck>60000&&!dialog.open){historyCheck=Date.now();loadPanel()}
+ }catch(e){$('#alerts').textContent=e.message+' Retrying…';replaceIfChanged('#connection','Offline')}
+}
+async function start(){
+ if(demo){record();renderPage();return}
+ let session;try{session=await request('session')}catch(e){$('#alerts').textContent=e.message;setTimeout(start,5000);return}
+ if(!session.ok){
+ $('main').innerHTML='<div class="loading"><div class="brand">'+$('.brand').innerHTML+'</div><h1>Sign in to Bountix</h1><p>Enter your dashboard password.</p><form><input aria-label="Password" autocomplete="current-password" type="password" required><button class="primary">Sign in</button><div class="error"></div></form></div>';
+ $('form').onsubmit=async e=>{e.preventDefault();try{await request('login',{password:$('input').value});location.reload()}catch(err){$('.error').textContent=err.message}};return}
+ $('#alerts').textContent='Connecting to your seedbox…';
+ async function poll(){if(!document.hidden)await refresh();setTimeout(poll,4000)}poll()
+}
+const motionOff=matchMedia('(prefers-reduced-motion: reduce)');
+const glide='cubic-bezier(.18,.84,.24,1)';
+function fly(el,frames,ms=340,delay=0,curve=glide){
+ if(!el?.animate||motionOff.matches)return;
+ return el.animate(frames,{duration:ms,delay,easing:curve,fill:'backwards'})
+}
+function animateList(delay=0){
+ [...document.querySelectorAll('#listing .entry,.daily,.diskrow')].slice(0,11).forEach((el,i)=>{
+  fly(el,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],275,delay+i*21);
+ });
+}
+function animatePage(delay=0){
+ ['header','#monitor:not(:empty)','#rss:not(:empty)','.utility','#listing .feed'].forEach((key,i)=>{
+  fly($(key),[{opacity:0,transform:'translateY(9px)'},{opacity:1,transform:'none'}],390,delay+i*32)
+ });
+ fly($('.plot'),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],700,delay+100);
+ fly($('.capacity'),[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],460,delay+110);
+ [...document.querySelectorAll('.bars i')].forEach((el,i)=>fly(el,[{transformOrigin:'bottom',transform:'scaleY(0)'},{transformOrigin:'bottom',transform:'scaleY(1)'}],410,delay+Math.min(280,i*9)));
+ animateList(delay+125)
+}
+function intro(){
+ if(motionOff.matches||!document.body.animate||$('#intro'))return;
+ const stage=document.createElement('div'),brand=$('#replay'),mark=$('#replay svg');
+ if(!brand||!mark)return;
+ const dest=mark.getBoundingClientRect();
+ if(dest.width<1)return;
+ stage.id='intro';
+ stage.innerHTML=`<div class="veil"></div><div class="pulse">${'<i></i>'.repeat(35)}</div><div class="signature">${mark.outerHTML}<b>${[...'Bountix'].map(l=>'<span>'+l+'</span>').join('')}</b></div><button class="skip">Skip intro</button>`;
+ document.body.append(stage);
+ const word=stage.querySelector('.signature'),logo=word.querySelector('svg'),rect=logo.getBoundingClientRect();
+ const dx=innerWidth/2-rect.x-rect.width/2,dy=dest.y-rect.y,shrink=dest.width/rect.width;
+ const wrap=stage.querySelector('.pulse'),bars=[...wrap.children];
+ const dot=logo.lastElementChild;
+ const waiting=[];
+ const oldFocus=document.activeElement;
+ const wait=(fn,ms)=>waiting.push(setTimeout(fn,ms));
+ function key(e){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();exit()}}
+ function exit(){
+  waiting.forEach(clearTimeout);stage.remove();brand.style.opacity='';
+  document.removeEventListener('keydown',key,true);window.removeEventListener('resize',exit);
+  document.querySelectorAll('body > aside,body > main').forEach(el=>el.inert=false);
+  if(oldFocus?.isConnected&&oldFocus!==document.body)oldFocus.focus({preventScroll:true})
+ }
+ brand.style.opacity=0;stage.onclick=exit;
+ document.querySelectorAll('body > aside,body > main').forEach(el=>el.inert=true);
+ stage.querySelector('.skip').focus({preventScroll:true});
+ document.addEventListener('keydown',key,true);window.addEventListener('resize',exit);
+ const wave=wrap.getBoundingClientRect();
+ bars.forEach((el,i)=>{
+  const k=i-17,spread=wave.width/35*k;
+  const size=.12+.86*Math.exp(-Math.pow((k+4)/5,2))+.39*Math.exp(-Math.pow((k-8)/4,2));
+  el.style.opacity='0';
+  el.style.background=i<17?'var(--trace)':'var(--orange)';
+  fly(el,[
+   {opacity:0,transform:`translateX(${k*1.4}px) scaleY(.02)`},
+   {opacity:1,transform:`translateY(${k<0?-4:4}px) scaleY(${size})`,offset:.42},
+   {opacity:.9,transform:`translateX(${-spread*.38}px) scaleY(${size*.54})`,offset:.69},
+   {opacity:0,transform:`translateX(${-spread}px) scaleY(.03)`}],
+    500,Math.abs(k)*8,'cubic-bezier(.38,0,.34,1)');
+ });
+ wait(()=>wrap.remove(),646);
+ fly(logo,[{transform:`translateX(${dx}px) scale(.52)`,opacity:0,clipPath:'inset(0 85% 0 0)'},{transform:`translateX(${dx}px) scale(1.045)`,opacity:1,clipPath:'inset(0)',offset:.35},{transform:`translateX(${dx}px)`,opacity:1,offset:.48},{transform:'none',opacity:1}],730,418,'cubic-bezier(.29,.02,.17,1)');
+ fly(dot,[{transform:'translate(-11px,0)',opacity:0},{transform:'none',opacity:1}],290,610);
+ [...word.querySelectorAll('span')].forEach((el,i)=>fly(el,[{transform:'translateY(92%)',opacity:0},{transform:'none',opacity:1}],338,866+i*31));
+ if(innerWidth<=950&&innerWidth>700)fly(word.querySelector('b'),[{opacity:1},{opacity:0}],225,1350).onfinish=()=>{word.querySelector('b').style.opacity=0};
+ const dock=fly(word,[{transform:'none',opacity:1},{transform:`translate(${dest.x-rect.x}px,${dy}px) scale(${shrink})`,opacity:1}],670,1350,'cubic-bezier(.73,.01,.17,1)');
+ fly(stage.querySelector('.veil'),[{opacity:1},{opacity:0}],420,1480).onfinish=()=>{stage.querySelector('.veil')?.remove()};
+ fly(stage.querySelector('.skip'),[{opacity:1},{opacity:0}],195,1270).onfinish=()=>stage.querySelector('.skip')?.remove();
+ wait(()=>{animatePage();fly($('aside'),[{opacity:0,transform:'translateX(-7px)'},{opacity:1,transform:'none'}],375)},1550);
+ dock.onfinish=exit;wait(exit,2350)
+}
+const originalAct=act;
+act=function(action,id){
+ const from=$('nav button.on')?.getBoundingClientRect(),was=view,opened=dialog.open;
+ if(action==='close')return closeSheet();
+ originalAct(action,id);
+ if(motionOff.matches)return;
+ if(view!==was||['page','source','managed'].includes(action)){
+  const to=$('nav button.on');
+  if(to&&from){
+   const b=to.getBoundingClientRect();
+   fly(to.querySelector('svg'),[{transform:`translate(${(from.left-b.left)*.14}px,${(from.top-b.top)*.18}px) scale(.87)`,opacity:.45},{transform:'none',opacity:1}],325);
+  }
+  animatePage()
+ }else if(['tab','sort','diskTab','diskSort','folder','days','density','clear'].includes(action))animateList();
+ else if(action==='period')fly($('.plot'),[{opacity:.36,transform:'scaleY(.84)'},{opacity:1,transform:'none'}],370);
+ else if(action==='theme')fly($('#theme svg'),[{transform:'rotate(-85deg) scale(.6)'},{transform:'none'}],420);
+ else if(['pause','resume'].includes(action)){
+  const row=[...document.querySelectorAll('.torrentRow.entry')].find(el=>el.dataset.id===id);
+  fly(row?.querySelector('.state'),[{transform:'translateY(3px)',opacity:.4},{transform:'none',opacity:1}],285)
+ }
+ if(dialog.open&&opened&&action!=='pick')fly($('dialog .sheetHead'),[{opacity:0,transform:'translateX(6px)'},{opacity:1,transform:'none'}],240);
+};
+const nativeClose=dialog.close.bind(dialog);
+let exiting;
+function closeSheet(){
+ if(!dialog.open||motionOff.matches||!dialog.animate)return nativeClose();
+ if(exiting)return;
+ exiting=fly(dialog,[{opacity:1,transform:'none'},{opacity:.3,transform:innerWidth>700?'translateX(25px)':'translateY(24px)'}],145,0,'ease-in');
+ exiting.onfinish=()=>{exiting=null;nativeClose()}
+};
+dialog.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});
+$('#replay').onclick=()=>motionOff.matches?msg('Intro disabled by your reduced motion preference'):intro();
+start();
+intro();
+
+
+</script></body></html>
