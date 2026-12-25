@@ -502,7 +502,7 @@ function listing(){
 function rssPanel(){
  const r=data.rss||{},count=data.torrents.filter(t=>t.cleanup).length;
  const rings='<svg class="broadcast" viewBox="0 0 52 52" aria-hidden="true"><circle cx="6" cy="46" r="4" fill="currentColor"/>'+[12,20,28,36,44].map(radius=>'<path fill="none" stroke="currentColor" stroke-width="4" d="M6 '+(46-radius)+'a'+radius+' '+radius+' 0 0 1 '+radius+' '+radius+'"/>').join('')+'</svg>';
- replaceIfChanged('#rss',view!=='Automation'?'':`<div class="feed"><div class="rssTop"><div class="flex">${rings}<div class="rssTitle"><h2>TorrentLeech</h2><div class="run ${r.enabled?'':'off'}">${r.enabled?'<i class="led"></i>Watching RSS':r.configured?'RSS paused':'Private RSS feed'}</div></div></div><button data-act="rss" class="${r.configured?'edit':'primary'}">${r.configured?'Edit rule':'Set up'}${icon('next')}</button></div>
+ replaceIfChanged('#rss',view!=='Automation'?'':`<div class="feed"><div class="rssTop"><div class="flex">${rings}<div class="rssTitle"><h2>TorrentLeech</h2><div class="run ${r.enabled?'':'off'}">${r.enabled?'<i class="led"></i>Checking RSS every minute':r.configured?'RSS paused':'Private RSS feed'}</div></div></div><button data-act="rss" class="${r.configured?'edit':'primary'}">${r.configured?'Edit rule':'Set up'}${icon('next')}</button></div>
  <div class="steps"><div class="stage"><span class="micro">01 / Match</span><b>New freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.configured?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>Torrent only, keep files</b></div></div>
  <div class="rail"><p class="help">${esc(r.note||'Connect your private feed to start watching for releases.')} ${r.checked?'Last check '+date(new Date(r.checked*1000).toISOString()):''}</p>${r.configured?'<button class="down" data-act="managed">'+count+' managed '+icon('arrowUp')+'</button>':''}</div></div>`)
 }
@@ -545,7 +545,7 @@ function editRule(){
  ${demo?'<p class="help">Sample feed only. Keep your private key out of this demo.</p>':'<label>Private RSS link or RSS key<input type="password" autocomplete="new-password" name="feed" maxlength="2500" placeholder="'+(r.configured?'Leave blank to keep the current feed':'https://rss.torrentleech.org/…')+'" '+(r.configured?'':'required')+'></label>'}
  <label>New freeleech releases<select name="enabled"><option value="0">Pause new grabs</option><option value="1" ${r.enabled?'selected':''}>Add automatically</option></select></label>
  ${targetFields(r)}
- <p class="help">Bountix skips the initial feed and unconfirmed entries. Changes apply to future grabs. Pausing RSS leaves existing cleanup rules running.</p>
+ <p class="help">Bountix checks every minute and skips the initial feed and unconfirmed entries. Changes apply to future grabs. Pausing RSS leaves existing cleanup rules running.</p>
  <p class="help">Use a target that meets your tracker requirements. Bountix measures the local qBittorrent ratio. Files stay on disk.</p>
  <button class="primary">${r.configured?'Save rule':'Save and check feed'}</button>`, async fd=>{
  const p={enabled:fd.get('enabled')==='1',feed:(fd.get('feed')||'').trim(),hours:+fd.get('hours'),target:+fd.get('target')};

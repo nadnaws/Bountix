@@ -49,6 +49,34 @@ class RSSCases(unittest.TestCase):
         self.q.action.assert_not_called()
         return t
 
+    def test_one_minute_poll_and_deduplication(self):
+        with self.rule.db() as db:
+            db.execute("UPDATE rule SET checked=1000, since=1000")
+        self.reader.reset_mock()
+        self.source = feed(item(1), item(2))
+        with patch("torrentleech.time.time") as clock:
+            clock.return_value = 1059.99
+            self.rule.intake()
+            self.reader.assert_not_called()
+            clock.return_value = 1060
+            self.rule.intake()
+            self.q.call.assert_called_once()
+            self.assertEqual(self.rule.next_poll_delay(), 60)
+            clock.return_value = 1067
+            restarted = RSS(self.path, self.q, self.reader, self.auto, "local")
+            self.assertEqual(restarted.next_poll_delay(), 53)
+            clock.return_value = 1120
+            restarted.intake()
+            self.assertEqual(sum(c.args[0] == URL for c in self.reader.call_args_list), 2)
+            self.q.call.assert_called_once()
+
+    def test_paused_rule_does_not_poll(self):
+        self.rule.setup(dict(SET, enabled=False))
+        self.reader.reset_mock()
+        self.poll(item(2))
+        self.reader.assert_not_called()
+        self.assertEqual(self.rule.next_poll_delay(), 60)
+
     def test_feed_url(self):
         self.assertEqual(address("synthetic-token"),URL)
         for url in ["https://rss.torrentleech.org.example.org/key12345","https://user@rss.torrentleech.org/abcdefgh",

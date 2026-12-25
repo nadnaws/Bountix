@@ -13,6 +13,7 @@ import time
 from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
+POLL_SECONDS = 60
 LABEL = "TorrentLeech · Freeleech"
 HOSTS = {"torrentleech.org", "www.torrentleech.org", "rss.torrentleech.org"}
 DOWNLOAD = re.compile(r"^/(?:rss/)?download/(\d+)(?:/|$)")
@@ -258,9 +259,9 @@ class RSS:
         with self.intake_lock:
             with self.db() as db:
                 rule = db.execute("SELECT * FROM rule").fetchone()
-            if not rule or not rule["active"] or time.time()-rule["checked"] < 300:
-                return
             now = time.time()
+            if not rule or not rule["active"] or now - rule["checked"] < POLL_SECONDS:
+                return
             with self.db() as db:
                 db.execute("UPDATE rule SET checked=?",(now,))
             entries = self.read(rule["url"])
@@ -363,10 +364,21 @@ class RSS:
                 self.failure = "Cleanup check failed. Check qBittorrent access."
             time.sleep(60)
 
+    def next_poll_delay(self):
+        # Schedule from the last feed check, including after a restart or slow fetch.
+        with self.db() as db:
+            rule = db.execute("SELECT checked FROM rule WHERE active=1").fetchone()
+        if not rule:
+            return POLL_SECONDS
+        remaining = rule["checked"] + POLL_SECONDS - time.time()
+        return max(1, min(POLL_SECONDS, remaining))
+
     def watch(self):
         while True:
+            delay = POLL_SECONDS
             try:
                 self.intake()
+                delay = self.next_poll_delay()
             except Exception:
                 self.last = "RSS check failed. Verify your feed. Retrying on the next poll."
-            time.sleep(60)
+            time.sleep(delay)

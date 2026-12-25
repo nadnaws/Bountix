@@ -71,7 +71,7 @@ Download [Bountix-Demo.html](./Bountix-Demo.html) and open it locally in a brows
 
 1. In **Automation → TorrentLeech → Set up**, paste your private HTTPS feed URL or the RSS key on its own. The key expands to `https://rss.torrentleech.org/<key>`. Keep both out of chat, logs and screenshots.
 2. Choose the per-torrent ratio from a preset or type your own. Optionally require a minimum number of seed hours. Select **Pause new grabs** to check the feed without submitting any torrents. The first scan counts confirmed entries and skips the whole backlog.
-3. Choose **Add automatically** to watch the feed. Each activation takes a fresh baseline. Bountix checks the feed about every five minutes and deduplicates by TorrentLeech ID. New arrivals need an official HTTPS download link and an explicit full freeleech marker. The dashboard shows the most recent check and any problems.
+3. Choose **Add automatically** to watch the feed. Each activation takes a fresh baseline. Bountix checks the feed every minute and deduplicates by TorrentLeech ID. New arrivals need an official HTTPS download link and an explicit full freeleech marker. The dashboard shows the most recent check and any problems.
 4. Select **Transfers → a managed torrent → Edit target** to change its ratio, add a minimum seed time or choose **Keep seeding** to disable automatic removal. Defaults apply to future grabs. Pausing RSS leaves current transfers and their cleanup rules intact.
 5. To stop early, choose **Remove** in the torrent details and confirm. Automatic removal always keeps downloaded files. Manual removal keeps them unless you explicitly choose to delete them. Repeated downloads can fill the disk. Check available space before enabling this rule.
 
