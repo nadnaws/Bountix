@@ -1,0 +1,118 @@
+name: Bountix file removal
+on:
+  push:
+    branches: [bountix-file-check]
+permissions:
+  contents: read
+jobs:
+  removal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Set up the test environment
+        run: |
+          python3 -m venv /tmp/check
+          /tmp/check/bin/pip install -q requests pexpect playwright
+      - name: Verify dashboard update and file removal in Chrome
+        shell: /tmp/check/bin/python {0}
+        run: |
+          import hashlib, json, pexpect, requests, secrets, subprocess as sp, time
+          from playwright.sync_api import sync_playwright, expect
+          
+          def root(*args):
+              return sp.check_output(['sudo',*args])
+          
+          pw=secrets.token_urlsafe(24)
+          print('::add-mask::'+pw,flush=True)
+          cmd='curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash'
+          def setup(update=False):
+              task=pexpect.spawn('/bin/bash',['-c',cmd+(' -s -- update' if update else '')],encoding='utf-8',echo=False,timeout=360)
+              if not update:
+                  for prompt,ans in [('install all three services?', 'y'),('Address [private]',''),('Choose your Bountix password',pw),('Confirm password',pw)]:
+                      task.expect_exact(prompt)
+                      task.sendline(ans)
+              task.expect(pexpect.EOF)
+              ok = 'Dashboard updated.' if update else 'Open http://127.0.0.1:8787'
+              task.close()
+              if task.exitstatus or ok not in task.before:
+                  print(task.before[-600:].replace(pw,'***'))
+                  raise RuntimeError('Setup did not finish')
+          
+          setup()
+          print('PASS fresh install',flush=True)
+          config=root('cat','/etc/bountix/config.json')
+          services=['systemctl','show','bountix-qb','bountix-auto','-p','MainPID']
+          initial=root(*services)
+          setup(True)
+          assert config==root('cat','/etc/bountix/config.json') and initial==root(*services)
+          print('PASS dashboard update preserved credentials and both client processes',flush=True)
+          cfg=json.loads(config)
+          s=requests.Session()
+          s.headers.update({'Origin':cfg['qb'],'Referer':cfg['qb']+'/'})
+          q=cfg['qb']+'/api/v2/'
+          assert s.post(q+'auth/login',data={'username':cfg['user'],'password':cfg['password']},timeout=10).text.strip()=='Ok.'
+          folder='/var/lib/bountix-qb/Downloads/'
+          name='fixture.mp4'
+          path=folder+name
+          payload=b'bountix'
+          sp.run(['sudo','-u','bountix-qb','tee',path],input=payload,stdout=sp.DEVNULL,check=True)
+          info=b'd6:lengthi7e4:name11:fixture.mp412:piece lengthi16384e6:pieces20:'+hashlib.sha1(payload).digest()+b'7:privatei1ee'
+          key=hashlib.sha1(info).hexdigest()
+          def queued():
+              return any(r['hash']==key for r in s.get(q+'torrents/info',timeout=10).json())
+          def wait_for(test):
+              for _ in range(50):
+                  if test():return
+                  time.sleep(.4)
+              raise AssertionError('Timed out waiting for '+test.__name__)
+          def add():
+              resp=s.post(q+'torrents/add',data={'paused':'true','savepath':folder},files={'torrents':('fixture.torrent',b'd4:info'+info+b'e','application/x-bittorrent')},timeout=10)
+              assert resp.text.strip()=='Ok.'
+              wait_for(queued)
+          
+          def remove_panel():
+              row=page.locator('.torrentRow.entry').filter(has_text=name)
+              expect(row.locator('svg.file[aria-label="Video"]')).to_be_visible(timeout=18000)
+              row.locator('button.name').click()
+              page.get_by_role('button',name='Remove',exact=True).click()
+              expect(box).not_to_be_checked()
+              expect(confirm).to_have_text('Remove torrent')
+          
+          with sync_playwright() as driver:
+              browser=driver.chromium.launch(channel='chrome',headless=True)
+              page=browser.new_page(viewport={'width':1370,'height':810})
+              page.on('pageerror',lambda err:print('Script error',str(err)[:100]))
+              add()
+              page.goto('http://127.0.0.1:8787/')
+              page.locator('input[type=password]').fill(pw)
+              page.get_by_role('button',name='Sign in',exact=True).click()
+              box=page.locator('#deleteFiles')
+              confirm=page.locator('#confirmRemove')
+              remove_panel()
+              box.check()
+              expect(confirm).to_have_text('Remove and delete files')
+              page.get_by_role('button',name='Cancel',exact=True).click()
+              remove_panel()
+              assert root('cat',path)==payload
+              print('PASS MP4 icon, cancel and checkbox reset',flush=True)
+              with page.expect_response('**/api/remove') as result:
+                  confirm.click()
+              assert result.value.ok and result.value.request.post_data_json['deleteFiles'] is False
+              wait_for(lambda: not queued())
+              time.sleep(2)
+              assert root('cat',path)==payload
+              print('PASS default removal kept the file',flush=True)
+              add()
+              page.set_viewport_size({'width':375,'height':812})
+              page.reload()
+              remove_panel()
+              box.check()
+              expect(confirm).to_have_text('Remove and delete files')
+              assert page.locator('dialog').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+              with page.expect_response('**/api/remove') as result:
+                  confirm.click()
+              assert result.value.ok and result.value.request.post_data_json['deleteFiles'] is True
+              wait_for(lambda: not queued())
+              wait_for(lambda: sp.run(['sudo','test','!','-e',path]).returncode==0)
+              print('PASS mobile opt-in removed torrent and test file from disk',flush=True)
+              browser.close()
