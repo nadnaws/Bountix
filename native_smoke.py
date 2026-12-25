@@ -81,6 +81,70 @@ class Fixture(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+def dashboard_test(root):
+    import shutil
+    chrome=shutil.which("google-chrome") or shutil.which("chromium")
+    assert chrome, "Chrome unavailable"
+    tests=r"""
+    <script>
+    (async()=>{
+        const check=(test,label)=>{if(!test)throw Error(label)}
+        const click=(act,id='')=>{
+            const sel='[data-act="'+act+'"]'+(id?'[data-id="'+id+'"]':'');
+            const button=document.querySelector(sel);
+            check(button,sel);
+            button.click()
+        }
+        const fit=()=>{
+            check(document.documentElement.scrollWidth<=innerWidth,view+' overflow '+document.documentElement.scrollWidth+'/'+innerWidth);
+            check(document.querySelector('nav').scrollWidth<=document.querySelector('nav').clientWidth+1,'nav overflow')
+        }
+        const page=name=>{click('page',name);fit()}
+        check(document.querySelectorAll('.torrentRow.entry').length===12,'transfers');
+        fit();click('theme');check(isDark(),'theme');
+        check(getComputedStyle(document.body).backgroundColor==='rgb(7, 9, 12)','night');
+        click('pickRow','1');click('pickRow','5');check(chosen.size===2,'selection');
+        click('batch','target');check(dialog.open,'target');dialog.close();
+        click('batch','pause');check(data.torrents[0].state==='Paused','pause');
+        click('speed');check(dialog.querySelector('[name=up]'),'speed');dialog.close();
+        click('torrent','1');click('speed','1');check(dialog.textContent.includes('Transfer limits'),'per-torrent');dialog.close();
+        page('Automation');click('rss');check(dialog.querySelector('[name=daily]'),'limit');
+        check(!dialog.querySelector('[name=erase]').checked,'delete off');dialog.close();
+        page('Storage');check(document.querySelector('.capacity'),'storage');
+        click('guard');check(dialog.querySelector('[name=reserve]'),'guard');dialog.close();
+        click('diskTab','Leftovers');check(document.querySelectorAll('.diskrow').length===3,'leftovers');
+        document.querySelector('.diskrow input').click();click('erase');
+        check(dialog.textContent.includes('permanently'),'confirmation');dialog.close();
+        page('History');click('days','30');check(document.querySelectorAll('.daily').length===31,'days');
+        page('Activity');page('Transfers');click('theme');check(!isDark(),'light')
+        document.body.textContent='BROWSER PASS '+innerWidth;
+    })().catch(e=>document.body.textContent='BROWSER ERROR '+e.message+' '+e.stack)
+    </script>
+    """
+    html=Path('Bountix-Demo.html').read_text().replace('</body>',tests+'</body>').encode()
+    class UI(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(html)
+        def log_message(self,*a): pass
+    srv=HTTPServer(("127.0.0.1",0),UI)
+    threading.Thread(target=srv.serve_forever,daemon=True).start()
+    try:
+        for width in [1440,375]:
+            args=[chrome,"--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu",
+                  "--user-data-dir="+str(root/("tmp-browser"+str(width))),"--window-size="+str(width)+",900",
+                  "--dump-dom","http://127.0.0.1:"+str(srv.server_port)+"/"]
+            r=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25)
+            result=re.search(r"<body[^>]*>(BROWSER [^<]+)",r.stdout.decode())
+            assert result, r.stderr[-300:]
+            print(result[1],flush=True)
+            assert "PASS" in result[1]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
 def run(root):
     assert os.environ.get("GITHUB_ACTIONS")=="true" and os.listdir("/sys/class/net")==["lo"]
     assert all(socket.gethostbyname(h)=="127.0.0.1" for h in (tl.SERVER,"www.torrentleech.org"))
@@ -216,6 +280,24 @@ def run(root):
         assert not rule.details(rule.current())["enabled"]
         assert len(tl.items(api("filters")))==1
         print("PASS only freeleech accepted, target attached, pause without duplication")
+        path=Path(torrents[0]["content_path"])
+        assert root in path.parents
+        path.parent.mkdir(exist_ok=True,parents=True)
+        path.write_bytes(b"x")
+        b.change("cleanup",dict(item,enabled=True,target=1,hours=0,deleteFiles=True))
+        assert b.state()["torrents"][0]["cleanup"]["deleteFiles"]
+        # Seed counters cannot accrue on an isolated network. Supply only these metrics.
+        real_call=b.qb.call
+        def fixture_call(path,fields=None,file=None):
+            rows=real_call(path,fields,file)
+            if path.startswith("torrents/info"):
+                for t in rows:
+                    t.update(state="uploading",uploaded=2,downloaded=1,ratio=2,progress=1,amount_left=0)
+            return rows
+        b.qb.call=fixture_call
+        rule.cleanup()
+        wait_for(lambda:not path.exists() and not real_call("torrents/info"),"opt-in cleanup of synthetic data")
+        dashboard_test(root)
     finally:
         for proc in clients:
             proc.terminate()

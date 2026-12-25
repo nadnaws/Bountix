@@ -158,13 +158,47 @@ dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18p
  .service .icon{padding:7px 0;justify-content:end;width:30px}
 }
 @media(max-width:360px){h1{font-size:26px}.tools .primary{font-size:12px;padding:0 9px}.tools{gap:3px}.tabs{gap:8px}.tabs button{font-size:11.5px}.chooser{margin:0}.num{font-size:19px}.levels{grid-template-columns:1fr 1fr auto}.num span{display:block}.meter{height:12px}.feed{padding:12px}.rssTop .edit{padding-inline:5px;gap:4px}.broadcast{width:30px;height:30px}.rssTitle h2{font-size:18px}}
+:root{--purple:#8071bd;--sand:#c48a18;--surface:#fafbf9;--trace:#222520;--weak:#e9ebe6}
+#theme{margin-left:auto}#theme+#gear{margin-left:0}.service{gap:4px}
+@media(min-width:701px){aside{overflow:auto}.brand{margin-bottom:26px}nav button{height:40px}#sources{margin-top:15px;padding:16px 0}#storage{padding-block:16px}.service{flex-shrink:0}#sources{min-height:98px}}
+@media(min-width:701px) and (max-width:950px){.service{flex-direction:column}#theme{margin:auto}}
+@media(max-width:700px){nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}nav button,nav button.on{padding:0;font-size:10.5px;letter-spacing:-.02em}.service{gap:10px}#connection{font-size:0;gap:0}.entry .state{margin-left:65px}.entry .check{width:15px;height:15px}}
+.check{width:16px;height:16px;margin:0;flex:none;padding:0;cursor:pointer;accent-color:var(--orange)}
+#bulk:not(:empty){margin-top:12px}.toolbar,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:7px 15px;font-size:13px}
+.toolbar{background:var(--fog);padding:9px 13px;border-radius:9px;margin:12px 0}.toolbar button{font-size:13px;padding:7px}.toolbar b{margin-right:auto}
+.review{max-height:30vh;overflow:auto;font-size:13px}.review p{padding:7px 0;border-bottom:1px solid var(--line)}
+.capacity{display:flex;height:17px;border-radius:4px;overflow:hidden;background:var(--weak);margin:22px 0 14px}.capacity i{display:block;border-right:2px solid var(--surface)}
+.legend{font-size:12px;color:var(--muted);gap:9px 20px}.legend b{font:12px var(--mono);color:var(--ink);margin-left:4px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.feed .warn{margin-top:16px}.feed .num{margin-top:6px}
+.path button:first-child{padding-left:0;justify-content:start;white-space:normal;text-align:left;overflow-wrap:anywhere;font-size:16px}.path button:last-child{font-size:13px;flex:none;color:var(--muted)}
+.diskTabs{border-bottom:1px solid var(--line);margin:10px 0 14px}.diskrow,.daily{display:grid;align-items:center;gap:13px;grid-template-columns:20px minmax(0,1fr) auto 34px;padding:14px 5px;border-bottom:1px solid var(--line)}
+.diskrow .name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.folder{color:var(--rust)}.daily{grid-template-columns:1.2fr 1fr 1fr .65fr;font:13px var(--mono);text-align:right}.daily span:first-child{text-align:left}.daily.th{font-size:11px;margin-top:12px}
+.bars{height:135px;display:flex;gap:3px;align-items:end;margin:20px 0 12px;border-bottom:1px solid var(--line)}
+.bars div{height:100%;flex:1;display:flex;align-items:end;justify-content:center;gap:1px}.bars i{width:39%;max-width:20px;background:var(--orange);border-radius:2px 2px 0 0}.bars i+i{background:var(--green)}
+@media(max-width:700px){.daily{font-size:11px;padding:12px 0;gap:4px}.diskrow{gap:8px;padding:12px 0}.diskrow .cell{display:block;font-size:11px}.feed .edit{font-size:12px;padding:9px}.legend{gap:6px 12px}.bars{gap:1px}#actions{gap:0}#actions .icon{width:30px}.tabs{gap:12px}.toolbar{gap:4px}}
+@media(max-width:410px){.daily{font-size:10px}.tabs button{font-size:11px}.tabs{gap:9px}#actions .icon{width:27px;padding:3px}}
+html.dark{color-scheme:dark;--ink:#f2f4fa;--muted:#a3acbc;--line:#2b303b;--fog:#101319;--surface:#12161e;--weak:#242a34;--orange:#61dccf;--rust:#6ce6da;--green:#bca7ff;--danger:#ff969c;--purple:#77acfb;--sand:#efc277;--trace:#bca7ff;--raised:#1c222d;--hover:#222b36;--tint:#143834}
+.dark body{background:#07090c}.dark aside,.dark nav,.dark dialog,.dark .search,.dark .search:focus-within,.dark input,.dark select,.dark #monitor:not(:empty),.dark .feed{background:var(--surface);border-color:var(--line)}
+.dark :is(.service,#sources,.entry,.source i,.edit,.picks button,.actionGroup .transport){border-color:var(--line)}
+.dark :is(.measure,.axis,.target,.source,.source i,.actionGroup button,.tabs button,nav button,.chooser button,#actions .icon,kbd,.cell.zero,.source b,nav button b){color:var(--muted)}
+.dark :is(.edit,.content .edit,.source i,.actionGroup .transport,.chooser,.tabs b,.pressed,#sourceFilter button,.ruleMark,.eventMark,.track,.sheetHead .icon){background:var(--raised);color:var(--ink)}
+.dark :is(button,a):hover,.dark .entry:hover,.dark .entry:focus-within,.dark .source.on{background:var(--hover);color:var(--ink)}
+.dark :is(.brand svg,.broadcast,nav button.on svg,.tabs button.on,.source.on i,.cell.down){color:var(--orange)}
+.dark nav button.on,.dark .tabs button.on b,.dark .eventMark.good,.dark .source i.tl{background:var(--tint);color:var(--rust)}
+.dark .chooser .active,.dark .picks button.chosen,.dark .primary,.dark .switch[aria-checked=true]{background:var(--orange);color:#061816}.dark .primary:hover{background:#8deee4}
+.dark .cell.up{color:var(--green)}.dark .led:not(.fault){background:#61dccf}.dark .file>rect:first-of-type{fill:#27303d}.dark .file{color:#96b9ee!important}.dark .file[aria-label=Video]{color:var(--orange)!important}.dark .file[aria-label=Video] path{fill:#122222}
+.dark .danger,.dark .eventMark.bad,.dark .error,.dark #alerts:not(:empty),.dark .deleteChoice:has(:checked),.dark .deleteChoice:has(:checked) small{background:#361c24;color:var(--danger);border-color:#7c3b42}
+.dark .danger.destructive{color:#280b12;background:var(--danger)}.dark .warn{background:#332714;color:#ffda95}.dark input::placeholder{color:#929bae}.dark dialog::backdrop{background:#0009}.dark .drawerStorage .meter{--fog:var(--surface)}
+.dark .meter{background:repeating-linear-gradient(90deg,transparent 0 calc(2.85714% - 2px),var(--surface) calc(2.85714% - 2px) 2.85714%),linear-gradient(to right,var(--orange) var(--n),var(--weak) var(--n))}
+.dark :focus-visible{outline-color:var(--orange)}.dark #toast,.dark .readout{background:#e8edf5;color:#151920}
+@media(max-width:700px){.dark nav button.on{background:none}}
 </style></head><body class="opening">
 <aside>
 <div class="brand"><svg aria-hidden="true" viewBox="0 0 40 38" fill="currentColor"><path fill-rule="evenodd" d="M11 3h18c12 0 11 13 3 16 7 3 4 16-8 16H1L11 3Zm7 7-2 6h8c5 0 6-6 2-6Zm-4 12-2 6h9c5 0 7-6 2-6Z"/><path d="M2 3h6l-2 7H0Z"/></svg>Bountix</div>
 <nav aria-label="Main"></nav>
 <div id="sources"></div>
 <div id="storage"></div>
-<div class="service"><span id="connection"></span><button data-act="settings" title="Settings" aria-label="Settings" id="gear" class="icon"></button></div>
+<div class="service"><span id="connection"></span><button id="theme" class="icon" data-act="theme" aria-label="Dark mode"></button><button data-act="settings" title="Settings" aria-label="Settings" id="gear" class="icon"></button></div>
 </aside>
 <main><div id="alerts" role="status"></div>
 <header><h1></h1><div class="tools"><label class="search"></label><div id="add"></div></div></header>
@@ -173,7 +207,7 @@ dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18p
 <div id="sourceFilter"></div>
 <div id="sectionTitle"></div>
 <div class="utility"><div class="tabs"></div><div id="actions"></div></div>
-<div id="listing"></div><footer></footer></main>
+<div id="bulk"></div><div id="listing"></div><footer></footer></main>
 <dialog aria-labelledby="sheetTitle"></dialog><div id="toast" role="status" hidden></div>
 <script>const demo=false;
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -199,7 +233,7 @@ function age(t){return t>=86400?Math.floor(t/86400)+'d '+Math.floor(t%86400/3600
 function ratio(n){return n>=0&&n!=null?(n>=9999?'∞':Number(n).toFixed(2)):'—'}
 const sum=(a,k)=>a.reduce((v,t)=>v+Number(t[k]||0),0),dialog=$('dialog');
 let data=demo?sample():null,view='Transfers',tab='All',query='',sort='',dir=-1,period=5,samples=[],toastID,busy=false,revision=0;
-const pages={Transfers:'transfer',Automation:'auto',Activity:'activity'};
+const pages={Transfers:'transfer',Automation:'auto',Storage:'drive',History:'history',Activity:'activity'};
 function msg(s){
  const e=dialog.open?$('.error'):$('#toast');e.hidden=false;e.textContent=s;
  if(!dialog.open){clearTimeout(toastID);toastID=setTimeout(()=>e.hidden=true,3600)}
@@ -240,9 +274,12 @@ function renderPage(){
  document.title='Bountix • '+view;
  $('h1').textContent=view;
  $('#gear').innerHTML=icon('gear');
- $('#add').innerHTML=view==='Activity'?'':`<button class="primary" data-act="${view==='Transfers'?'add':'new'}">${icon('add')}${view==='Transfers'?'Add torrent':'New filter'}</button>`;
- $('.search').innerHTML=icon('search')+'<input type="search" aria-label="Search '+view.toLowerCase()+'" autocomplete="off" placeholder="Search '+(view==='Transfers'?'torrents':view==='Automation'?'filters':'activity')+'" value="'+esc(query)+'"><kbd>/</kbd>';
- $('.search input').oninput=e=>{query=e.target.value;visibleCount=100;listing()};
+ $('.search').hidden=view==='History';
+ $('.utility').hidden=isSpecial();
+ replaceIfChanged('#bulk','');
+ $('#add').innerHTML=isSpecial()?'<button class="edit" data-act="refresh">Refresh</button>':view==='Activity'?'':`<button class="primary" data-act="${view==='Transfers'?'add':'new'}">${icon('add')}${view==='Transfers'?'Add torrent':'New filter'}</button>`;
+ $('.search').innerHTML=icon('search')+'<input type="search" aria-label="Search '+view.toLowerCase()+'" autocomplete="off" placeholder="Search '+(view==='Transfers'?'torrents':view==='Automation'?'filters':view==='Storage'?'files':'activity')+'" value="'+esc(query)+'"><kbd>/</kbd>';
+ $('.search input').oninput=e=>{query=e.target.value;marked.clear();visibleCount=100;listing()};
  $('#monitor').innerHTML=view!=='Transfers'?'':`<div class="levels">
  <div><div class="measure">${icon('arrowDown','orange')}Download</div><div id="dn" class="num"></div></div>
  <div><div class="measure">${icon('arrowUp')}Upload</div><div id="ul" class="num"></div></div>
@@ -294,9 +331,9 @@ function draw(){
  replaceIfChanged('.chooser',periods.map(n=>`<button class="${period===n?'active':''}" data-act="period" data-id="${n}" aria-pressed="${n===period}">${duration(n)}</button>`).join(''));
  const plot=$('.plot'),cols=Math.max(58,Math.min(320,Math.floor((plot.clientWidth||900)/4.5)));
  const high=1.065*Math.max(1,...points.flatMap(p=>p.slice(1)));
- let svg='<svg viewBox="0 0 '+cols+' 160" preserveAspectRatio="none" role="img" aria-label="Traffic history. Upload above the axis in black, download below in orange.">';
- for(let i=0;i<=5;i++)svg+='<path d="M'+(i*cols/5)+' 0v160" stroke="#dadfd6" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
- for(let y of [9,44,80,116,151])svg+='<path d="M0 '+y+'h'+cols+'" stroke="'+(y===80?'#c8ccc3':'#e9ebe6')+'" vector-effect="non-scaling-stroke"/>';
+ let svg='<svg viewBox="0 0 '+cols+' 160" preserveAspectRatio="none" role="img" aria-label="Traffic history. Upload above the axis, download below.">';
+ for(let i=0;i<=5;i++)svg+='<path d="M'+(i*cols/5)+' 0v160" stroke="var(--line)" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>';
+ for(let y of [9,44,80,116,151])svg+='<path d="M0 '+y+'h'+cols+'" stroke="'+(y===80?'var(--line)':'var(--weak)')+'" vector-effect="non-scaling-stroke"/>';
  let lines=['','',''],index=0;
  for(let i=0;i<cols;i++){
  const at=now-span+(i+1)*span/cols;
@@ -308,7 +345,7 @@ function draw(){
  const v=(a[j]+(b[j]-a[j])*k)/high;
  if(v>0)lines[j]+='M'+(i+.5)+' '+(j===1?83:77)+'v'+((j===1?1:-1)*Math.max(v*74,1)).toFixed(2)
  }}
- for(let j of [1,2])svg+='<path fill="none" stroke="'+(j===1?'#ff612a':'#222520')+'" stroke-width=".64" d="'+lines[j]+'"/>';
+ for(let j of [1,2])svg+='<path fill="none" stroke="'+(j===1?'var(--orange)':'var(--trace)')+'" stroke-width=".64" d="'+lines[j]+'"/>';
  plot.innerHTML=svg+'</svg><div class="cursor" hidden><div class="readout"></div></div>';
  $('.axis').innerHTML=[5,4,3,2,1,0].map(i=>'<span>'+(i===0?'Now':period===1?i*12+'s':i*period/5+'m')+'</span>').join('');
  plot.onpointermove=e=>{if(!points.length)return;const r=plot.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,tm=now+(x-1)*span;
@@ -356,7 +393,7 @@ function transferRow(t){
  const paused=t.state==='Paused',label=paused?'Resume':'Pause',id=esc(t.hash),name=esc(t.name);
  const auto=t.cleanup?.enabled;
  return `<div class="grid torrentRow entry" data-act="torrent" data-id="${id}">
- <div class="flex">${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="torrent" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Freeleech':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
+ <div class="flex"><input type="checkbox" class="check" data-act="pickRow" data-id="${id}" aria-label="Select ${name}" ${chosen.has(t.hash)?'checked':''}>${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="torrent" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Freeleech':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
  ${state(t)}<div class="cell sizeCell">${bytes(t.size)}</div>
  ${['down','up'].map(k=>'<div class="cell '+(k==='down'?'downloadCell ':'uploadCell ')+(t[k]?k:'zero')+'">'+(t[k]?bytes(t[k],true):'—')+'</div>').join('')}
  <div class="cell ratioCell">${ratio(t.ratio)}${auto?'<div class="target">of '+ratio(t.cleanup.target)+'</div>':''}</div>
@@ -376,6 +413,7 @@ const pairs=rows=>rows.map(([k,v])=>'<div class="between"><span class="muted">'+
 const native=key=>data.links[key]?`<a target="_blank" rel="noopener noreferrer" href="${esc(data.links[key])}">${key==='qb'?'qBittorrent':'autobrr'}${icon('external')}</a>`:'';
 const columns=[['Torrent','name',''],['Status','state',''],['Size','size','sizeCell'],['Down','down','downloadCell'],['Up','up','uploadCell'],['Ratio','ratio','ratioCell']];
 function listing(){
+ if(isSpecial())return panelListing();
  const transfer=view==='Transfers',auto=view==='Automation';
  const items=transfer?data.torrents:auto?data.filters:data.releases;
  const labels=transfer?['All','Downloading','Seeding','Paused']:auto?['All','Enabled','Disabled']:['All','Approved','Rejected','Removed','Error'];
@@ -385,10 +423,11 @@ function listing(){
  if(transfer&&sort)rows.sort((a,b)=>dir*(typeof a[sort]==='number'?a[sort]-b[sort]:String(a[sort]).localeCompare(String(b[sort]))));
  replaceIfChanged('#sourceFilter',transfer&&(tracker||query)?'<button data-act="clear"><span class="clip">'+esc([tracker,query].filter(Boolean).join(' · '))+'</span>'+icon('close')+'</button>':'');
  replaceIfChanged('.tabs',labels.map(l=>`<button data-act="tab" data-id="${l}" aria-pressed="${l===tab}" class="${l===tab?'on':''}">${l}<b class="tabCount">${shown.filter(t=>match(t,l)).length}</b></button>`).join(''));
- replaceIfChanged('#actions',transfer?`<button class="icon mobileOnly" title="Trackers" aria-label="Filter by tracker" data-act="sources">${icon('sliders')}</button><button class="icon ${sort?'pressed':''}" title="Sort transfers" aria-label="Sort transfers" data-act="sorting">${icon('sort')}</button><button class="icon density ${dense?'pressed':''}" aria-label="Compact rows" aria-pressed="${dense}" title="${dense?'Comfortable':'Compact'} rows" data-act="density">${icon(dense?'expand':'compact')}</button>`:'');
+ replaceIfChanged('#actions',transfer?`<button class="icon" data-act="speed" title="Global speed limits" aria-label="Global speed limits">${icon('gauge')}</button><button class="icon mobileOnly" title="Trackers" aria-label="Filter by tracker" data-act="sources">${icon('sliders')}</button><button class="icon ${sort?'pressed':''}" title="Sort transfers" aria-label="Sort transfers" data-act="sorting">${icon('sort')}</button><button class="icon density ${dense?'pressed':''}" aria-label="Compact rows" aria-pressed="${dense}" title="${dense?'Comfortable':'Compact'} rows" data-act="density">${icon(dense?'expand':'compact')}</button>`:'');
  const focus=document.activeElement,old=focus?.closest('#listing')?[focus.dataset.act,focus.dataset.id]:null;
  const list=$('#listing');list.className=dense&&transfer?'dense':'';
  const subset=rows.slice(0,visibleCount);
+ if(transfer)bulkBar(rows);
  const offline=!demo&&(transfer?!data.qb:auto?!data.auto:!data.releases.length&&data.errors.some(s=>s.includes('releases')));
  let html='';
  if(offline)html='<div class="blank"><b>Waiting for '+(transfer?'qBittorrent':'autobrr')+'</b>Check service access in Settings. Bountix will retry automatically.</div>';
@@ -409,10 +448,10 @@ function listing(){
 }
 function rssPanel(){
  const r=data.rss||{},count=data.torrents.filter(t=>t.cleanup).length;
- const state=r.problem?'Check autobrr':r.live?'IRC connected':r.enabled?'Waiting for IRC':r.configured?'Paused':'Set up IRC';
+ const state=r.held?'Storage guard':r.problem?'Check autobrr':r.live?'IRC connected':r.enabled?'Waiting for IRC':r.configured?'Paused':'Set up IRC';
  const signal='<svg class="broadcast" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="21" r="3" fill="currentColor"/><path d="M17 14a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14M11 8a18 18 0 0 0 0 26m26 0a18 18 0 0 0 0-26M24 24v16m-6 0h12"/></svg>';
  replaceIfChanged('#rss',view!=='Automation'?'':`<div class="feed"><div class="rssTop"><div class="flex">${signal}<div class="rssTitle"><h2>TorrentLeech</h2><div class="run ${r.live?'':'off'}">${r.live?'<i class="led"></i>':''}${state}</div></div></div><button data-act="rss" class="${r.configured?'edit':'primary'}">${r.configured?'Edit rule':'Set up'}${icon('next')}</button></div>
- <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>Freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>Torrent only, keep files</b></div></div>
+ <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>Freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>${r.deleteFiles?'Torrent and files':'Torrent only, keep files'}</b></div></div>
  <div class="rail"><p class="help">${esc(r.note||'Connect autobrr to receive live announcements.')}</p>${r.configured||count?'<button class="down" data-act="managed">'+count+' managed '+icon('arrowUp')+'</button>':''}</div></div>`)
 }
 function modal(title,body,submit){
@@ -426,6 +465,9 @@ function modal(title,body,submit){
 
 function simulate(op,p){
  let t=data.torrents.find(t=>t.hash===p.hash),f=data.filters.find(f=>f.id===p.id);
+ if(op==='speed')Object.assign(t||data,{upLimit:p.upLimit,downLimit:p.downLimit});
+ if(op==='guard'){data.rss.reserve=p.reserve;data.rss.held=!!(data.rss.enabled&&p.reserve*2**30>data.free)}
+ if(op==='bulk')for(const item of p.items){if(p.action==='target')Object.assign(data.torrents.find(x=>x.hash===item.hash).cleanup,{enabled:true,target:p.target,hours:p.hours});else simulate(p.action,{...item,deleteFiles:p.deleteFiles})}
  if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
  if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
  if(op==='remove'){if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
@@ -442,26 +484,33 @@ async function mutate(op,p,notice){
  busy=true;revision++;
  try{
  if(demo)simulate(op,p);else await request(op,p);
+ if(op==='bulk')chosen.clear();
  dialog.close();msg((demo?'Demo · ':'')+notice);
  if(demo){record();render()}else await refresh(true)
  }catch(e){msg(e.message)}finally{busy=false}
 }
+const eraseChoice=v=>`<label class="deleteChoice"><input name="erase" type="checkbox" ${v.deleteFiles?'checked':''}>Delete files at target<small>Deletes downloaded files permanently when the ratio and seed time are reached.</small></label>`;
 const targetFields=(v)=>`<div class="picks">${[1,1.5,2,3].map(n=>'<button type="button" data-act="pick" data-id="'+n+'">'+n.toFixed(1)+'×</button>').join('')}</div><div class="thresholds"><label>Remove at ratio<input aria-label="Remove at ratio" name="target" type="number" required min="0.01" max="9998" step="0.01" placeholder="e.g. 2.00" value="${v.target??''}"></label><label>Minimum seed hours<input aria-label="Minimum seed hours" name="hours" type="number" required min="0" max="87600" step="0.01" value="${v.hours||0}"></label></div>`;
 const describe=v=>'Ratio '+ratio(v.target)+(v.hours?' + '+v.hours+'h':'');
 function editRule(){
- const r=data.rss, setup=!r.fid&&!demo;
+ const r=data.rss,smart=r.smart||{}, setup=!r.fid&&!demo;
  modal('TorrentLeech IRC',`
  ${demo?'<p class="help">Demo only. No tracker connection.</p>':''}
  ${setup&&!r.hasIndexer?'<label>RSS key<input type="password" autocomplete="new-password" name="key" maxlength="120" required placeholder="Your 20-character key"></label><p class="help">autobrr uses this key to fetch .torrent files. Use a fresh key if you previously shared yours.</p>':''}
  ${setup&&!r.hasNetwork?'<label>IRC bot nickname<input name="nick" required minlength="2" maxlength="30" autocomplete="off" placeholder="username_bot"></label>':''}
  ${setup&&r.hasIndexer?'<p class="help">Using your existing TorrentLeech IRC indexer. Manage its key in autobrr.</p>':''}
  ${setup?`<label>Download client<select name="client" required>${data.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')||'<option value="">Connect qBittorrent in autobrr first</option>'}</select></label>`:''}
- <label>New freeleech announcements<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled?'selected':''}>Add automatically</option></select></label>
- ${targetFields(r)}
+ <label>New freeleech announcements<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled||r.held?'selected':''}>Add automatically</option></select></label>
+ <h3>Smart freeleech</h3>
+ <div class="thresholds">${['min','max'].map(k=>`<label>${k==='min'?'Minimum':'Maximum'} · MB<input type="number" min="0" max="100000000" name="${k}MB" value="${smart[k+'MB']||''}" placeholder="Any size"></label>`).join('')}</div>
+ <label>Categories<input name="categories" placeholder="All categories" value="${esc(smart.categories||'')}" maxlength="300"></label>
+ <label>Daily download limit<input name="daily" type="number" min="0" max="10000" value="${smart.daily||''}" placeholder="Unlimited"></label>
+ <p class="help">Use tracker category names separated by commas, such as Movies*, TV*. Leave limits blank for unrestricted freeleech matches.</p>
+ <h3>Automatic cleanup</h3>${targetFields(r)}${eraseChoice(r)}
  <p class="help">autobrr watches #tlannounces and sends matches directly to qBittorrent. Disable duplicate TorrentLeech download rules first.</p>
- <p class="help">Targets apply to new transfers. Pausing leaves existing cleanup active. Automatic removal keeps files on disk.</p>
+ <p class="help">Changes apply to new transfers. Pausing the rule leaves existing cleanup active.</p>
  <button class="primary">${r.configured?'Save rule':'Connect autobrr'}</button>`,async fd=>{
- const p={enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
+ const p={smart:{minMB:+fd.get('minMB')||0,maxMB:+fd.get('maxMB')||0,daily:+fd.get('daily')||0,categories:(fd.get('categories')||'').trim()},deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
  if(setup)Object.assign(p,{client:+fd.get('client'),key:(fd.get('key')||'').trim(),nick:(fd.get('nick')||'').trim()});
  await mutate('torrentleech',p,'TorrentLeech rule saved')
  })
@@ -469,10 +518,10 @@ function editRule(){
 function editLimit(t){
  const c=t.cleanup;
  modal('Seeding target','<p class="help">'+esc(t.name)+'</p>'+pairs([['Current ratio',ratio(t.ratio)],['Seeding time',age(t.seed)]])+
- `<label>When the target is reached<select name="enabled"><option value="1">Remove torrent, keep files</option><option value="0" ${!c.enabled?'selected':''}>Keep seeding</option></select></label>
- ${targetFields(c)}
+ `<label>When the target is reached<select name="enabled"><option value="1">Remove torrent</option><option value="0" ${!c.enabled?'selected':''}>Keep seeding</option></select></label>
+ ${targetFields(c)}${eraseChoice(c)}
  <p class="help">Both limits apply after completion. A target already reached may trigger removal on the next check. This changes only this torrent.</p><button class="primary">Save target</button>`,async fd=>{
- await mutate('cleanup',{hash:t.hash,tag:c.tag,enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
+ await mutate('cleanup',{hash:t.hash,tag:c.tag,deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')},'Torrent target saved')
  })
 }
 
@@ -499,11 +548,178 @@ function askRemove(t){
  };
 }
 
+const chosen=new Map,marked=new Set;
+let displayed=[],disk=null,historyRows=null,folder='',order='size',days=7,pageError='',sequence=0;
+const isDark=()=>document.documentElement.classList.contains('dark');
+function theme(dark){
+ document.documentElement.classList.toggle('dark',dark);
+ try{localStorage.setItem('bountix-theme',dark?'dark':'light')}catch{}
+ const el=$('#theme');
+ el.innerHTML=icon(dark?'sun':'moon');
+ el.title=dark?'Light mode':'Dark mode';
+ el.setAttribute('aria-label',el.title)
+}
+Object.assign(paths,{
+ history:'M3 11a9 9 0 1 1 2 7M3 4v7h6m3-4v6l4 2',
+ moon:'M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z',
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ folder:'M3 5h7l2 3h9v12H3z',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ gauge:'M3 18a10 10 0 1 1 18 0H3Zm9-4 5-6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3'
+});
+let preference;
+try{preference=localStorage.getItem('bountix-theme')}catch{}
+theme(preference==='dark');
+function speedDialog(t){
+ const scope=t?'torrent':'global',v=t||data;
+ modal(t?'Transfer limits':'Global speed limits',`<p class="help">${t?esc(t.name):'Applies to all qBittorrent transfers.'} Use 0 for unlimited.</p>
+ <div class="thresholds">${['down','up'].map(k=>`<label>${k==='down'?'Download':'Upload'} · KiB/s<input type="number" required name="${k}" min="0" max="2097151" value="${v[k+'Limit']||0}"></label>`).join('')}</div>
+ <button class="primary">Save limits</button>`,async fd=>mutate('speed',{scope,hash:t?.hash,added:t?.added,downLimit:+fd.get('down'),upLimit:+fd.get('up')},'Speed limits updated'))
+}
+function bulkBar(rows){
+ displayed=rows;
+ for(const [hash,added] of chosen)if(!rows.some(t=>t.hash===hash&&t.added===added))chosen.delete(hash);
+ replaceIfChanged('#bulk',chosen.size?`<div class="toolbar"><b>${chosen.size} selected</b>
+ <button data-act="selectAll">Select ${Math.min(100,rows.length)}</button><button data-act="clearPick">Clear</button>
+ <button data-act="batch" data-id="pause">${icon('pause')}Pause</button><button data-act="batch" data-id="resume">${icon('play')}Resume</button>
+ <button data-act="batch" data-id="target">Set target</button>
+ <button class="danger" data-act="batch" data-id="remove">Remove</button></div>`:'')
+}
+function batch(action){
+ const list=displayed.filter(t=>chosen.get(t.hash)===t.added&&chosen.has(t.hash));
+ if(!list.length)return;
+ const items=list.map(t=>({hash:t.hash,added:t.added,tag:t.cleanup?.tag}));
+ const go=opts=>mutate('bulk',{items,action,...opts},'Updated '+items.length+' transfers');
+ if(action==='target'){
+ if(list.some(t=>!t.cleanup))return msg('Select only managed TorrentLeech transfers to set targets.');
+ return modal('Set '+items.length+' targets',targetFields(list[0].cleanup)+'<p class="help">Enables cleanup after both limits. Each transfer keeps its current file deletion choice. '+list.filter(t=>t.cleanup.deleteFiles).length+' will delete files.</p><button class="primary">Apply targets</button>',async fd=>go({target:+fd.get('target'),hours:+fd.get('hours')}))
+ }
+ if(action!=='remove')return go({});
+ modal('Remove '+items.length+' transfers?',`<div class="review">${list.map(t=>'<p>'+esc(t.name)+'</p>').join('')}</div>
+ <label class="deleteChoice"><input type="checkbox" name="erase">Also delete files from disk<small>Includes partial downloads. This cannot be undone.</small></label>
+ <button class="danger" id="confirmBatch">Remove torrents only</button>`,async fd=>go({deleteFiles:fd.has('erase')}));
+ $('dialog [name=erase]').onchange=e=>{$('#confirmBatch').textContent=e.target.checked?'Remove and delete files':'Remove torrents only';$('#confirmBatch').classList.toggle('destructive',e.target.checked)}
+}
+function guardDialog(){
+ modal('Storage guard',`<label>Keep free · GiB<input name="reserve" type="number" min="0" max="1000000" value="${data.rss.reserve||0}" required></label>
+ <p class="help">Bountix checks every minute and pauses new TorrentLeech matches below this threshold. It resumes when space returns. Active transfers keep running. A large download can still fill the disk.</p>
+ <p class="help">Set to 0 to disable. Other autobrr filters are unaffected.</p><button class="primary">Save reserve</button>`,async fd=>mutate('guard',{reserve:+fd.get('reserve')},'Storage guard updated'))
+}
+const isSpecial=()=>['Storage','History'].includes(view);
+let previewFiles,historyCheck=0;
+async function loadPanel(){
+ const id=++sequence,kind=view;
+ if(!isSpecial())return;
+ marked.clear();pageError='';disk=null;historyRows=null;listing();
+ try{
+ let value;
+ if(!demo)value=await request(kind.toLowerCase());
+ else if(kind==='History')value=Array.from({length:90},(_,i)=>({day:new Date(Date.now()-i*86400000).toISOString().slice(0,10),up:Math.round((9+8*Math.sin(i*3.4))*2**30),down:Math.round((7+6*Math.cos(i*5))*2**30)}));
+ else{
+ if(!previewFiles)previewFiles=[...data.torrents.map(t=>({path:'Transfers/'+t.name,size:t.downloaded,state:t.state==='Paused'?'Managed':t.state})),...['Archive/Render.mov','Archive/Render copy.mov','Old release.iso'].map((path,i)=>({path,state:'Leftovers',size:(i===2?5:3)*2**30,similar:i!==2}))];
+ const totals={};for(const f of previewFiles)totals[f.state]=(totals[f.state]||0)+f.size;
+ value={files:previewFiles,totals}
+ }
+ if(id!==sequence||kind!==view)return;
+ if(kind==='Storage')disk=value;else historyRows=value
+ }catch(e){if(id===sequence)pageError=e.message}
+ if(id===sequence&&kind===view)listing()
+}
+function historyPanel(){
+ if(!historyRows)return '';
+ const since=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
+ const rows=historyRows.filter(r=>r.day>=since),down=sum(rows,'down'),up=sum(rows,'up'),peak=Math.max(1,...rows.flatMap(r=>[r.down,r.up]));
+ return `<section class="feed"><div class="between"><h3>Traffic</h3><div class="chooser">${[7,30,90].map(n=>`<button data-act="days" data-id="${n}" class="${days===n?'active':''}">${n}d</button>`).join('')}</div></div>
+ <div class="steps">${[['Downloaded',bytes(down),'down'],['Uploaded',bytes(up),'up'],['Ratio',ratio(down?up/down:-1),'']].map(([k,v,c])=>`<div class="stage"><span class="micro">${k}</span><b class="${c}">${v}</b></div>`).join('')}</div>
+ <div class="bars">${rows.slice().reverse().map(r=>`<div title="${r.day} · ↓ ${bytes(r.down)} · ↑ ${bytes(r.up)}"><i style="height:${100*r.down/peak}%"></i><i style="height:${100*r.up/peak}%"></i></div>`).join('')}</div>
+ <div class="axis"><span>${rows.at(-1)?.day||''}</span><span>Today · UTC</span></div></section>
+ <p class="help">Daily changes in qBittorrent totals since tracking began. Updated every minute.</p>
+ <div class="daily th"><span>Date</span><span>Down</span><span>Up</span><span>Ratio</span></div>${rows.map(r=>`<div class="daily"><span>${r.day}</span><span class="down">${bytes(r.down)}</span><span class="up">${bytes(r.up)}</span><span>${ratio(r.down?r.up/r.down:-1)}</span></div>`).join('')}`
+}
+
+function storagePanel(){
+ const r=data.rss||{},totals=disk?.totals||{},known=data.total>0&&data.free>=0&&data.free!=null;
+ const parts=[['Downloading','var(--orange)'],['Seeding','var(--green)'],['Managed','var(--purple)'],['Leftovers','var(--sand)']];
+ const accounted=Object.values(totals).reduce((a,b)=>a+b,0);
+ const other=known?Math.max(0,data.total-data.free-accounted):0;
+ const segments=[...parts,['Other','var(--muted)']].map(([key,c])=>[key,c,key==='Other'?other:totals[key]||0]);
+ let html=`<section class="feed"><div class="between"><div><span class="micro">Free space</span><div class="num">${bytes(data.free)} <span>${known?'of '+bytes(data.total):''}</span></div></div><button class="edit" data-act="guard">${icon('sliders')} ${r.held?'Paused':r.reserve?r.reserve+' GiB reserve':'Storage guard'}</button></div>
+ ${known?`<div class="capacity">${segments.map(([k,c,n])=>`<i title="${k} · ${bytes(n)}" style="background:${c};width:${100*n/data.total}%"></i>`).join('')}</div>`:''}
+ ${disk?`<div class="legend">${segments.filter(a=>a[2]).map(([k,c,n])=>`<span><i style="background:${c}"></i>${k} <b>${bytes(n)}</b></span>`).join('')}</div>`:''}
+ ${r.held?'<p class="warn">New TorrentLeech downloads are on hold until space recovers.</p>':''}</section>`;
+ if(!demo&&!data.managedDisk)return html+'<p>File access is available on Bountix-managed installs only.</p>';
+ if(!disk)return html;
+ const filter=query.trim().toLowerCase(),dirs=new Map,rows=[];
+ for(const [index,f] of disk.files.entries()){
+ if(!f.path.startsWith(folder)||!f.path.toLowerCase().includes(filter))continue;
+ if(tab==='Leftovers'&&f.state!=='Leftovers'||tab==='Same size'&&!f.similar)continue;
+ const name=f.path.slice(folder.length);
+ if(name.includes('/')&&!filter&&tab==='All'){
+ const sub=name.split('/')[0]+'/';
+ if(!dirs.has(sub))dirs.set(sub,{path:folder+sub,name:sub.slice(0,-1),dir:true,count:0,size:0});
+ const d=dirs.get(sub);d.size+=f.size;d.count++
+ }else rows.push({...f,index,name})
+ }
+ rows.push(...dirs.values());
+ rows.sort((a,b)=>order==='size'?b.size-a.size||a.name.localeCompare(b.name):a.name.localeCompare(b.name));
+ const back=folder.slice(0,-1).split('/').slice(0,-1).join('/');
+ const files=[...marked].map(i=>disk.files[i]);
+ html+=`<div class="between path"><button data-act="folder" data-id="${esc(back?back+'/':'')}">${icon(folder?'arrowUp':'folder')}<span>Downloads / ${esc(folder)}</span></button><button data-act="diskSort">${icon('sort')}${order==='size'?'Largest':'A–Z'}</button></div>
+ <div class="tabs diskTabs">${['All','Leftovers','Same size'].map(k=>`<button data-act="diskTab" data-id="${k}" class="${tab===k?'on':''}">${k}</button>`).join('')}</div>
+ <p class="help">${tab==='Same size'?'Equal size is a hint, not proof of identical contents. ':''}Only unlinked files can be deleted here. Remove active transfers from Transfers first.</p>
+ ${files.length?`<div class="toolbar"><b>${files.length} selected · ${bytes(sum(files,'size'))}</b><button data-act="clearFiles">Clear</button><button class="danger" data-act="erase">Delete from disk</button></div>`:''}`;
+ html+=rows.slice(0,visibleCount).map(f=>`<div class="diskrow">
+ ${f.dir?icon('folder','folder'):f.state==='Leftovers'&&!f.shared?`<input class="check" type="checkbox" aria-label="Select ${esc(f.name)}" data-act="mark" data-id="${f.index}" ${marked.has(f.index)?'checked':''}>`:icon('lock','muted')}
+ <div class="copy">${f.dir?`<button class="name" data-act="folder" data-id="${esc(f.path)}">${esc(f.name)}</button>`:`<div class="name" title="${esc(f.path)}">${esc(f.name)}</div>`}
+ <div class="sub">${f.dir?f.count+' files':f.shared?'Linked file':f.state==='Leftovers'?'Leftover':f.state}${f.similar?' · Same size':''}</div></div><span class="cell">${bytes(f.size)}</span>
+ ${f.dir?`<button class="icon" data-act="folder" aria-label="Open folder" data-id="${esc(f.path)}">${icon('next')}</button>`:f.shared?'':`<a class="icon" title="Download" aria-label="Download ${esc(f.name)}" ${demo?'data-act="fake"':'download href="/api/file?'+esc(new URLSearchParams({path:f.path,stamp:f.stamp}).toString())+'"'}>${icon('download')}</a>`}</div>`).join('');
+ return html+(rows.length?rows.length>visibleCount?'<button class="edit" data-act="more">Load more</button>':'':'<div class="blank">No files here</div>')
+}
+function eraseFiles(){
+ const selected=[...marked].map(i=>disk.files[i]);
+ modal('Delete '+bytes(sum(selected,'size'))+'?',`<div class="review">${selected.map(f=>'<p>'+esc(f.path)+'</p>').join('')}</div><p class="warn">These files will be permanently deleted from Downloads.</p><button class="danger destructive">Delete ${selected.length} from disk</button>`,async ()=>{
+ if(busy)return;
+ busy=true;
+ try{
+ if(demo){previewFiles=previewFiles.filter(f=>!selected.includes(f));data.free+=sum(selected,'size')}
+ else await request('deleteFiles',{files:selected.map(({path,stamp})=>({path,stamp})),confirm:true});
+ dialog.close();msg('Files deleted');await loadPanel()
+ }catch(e){msg(e.message)}finally{busy=false}
+ })
+}
+function panelListing(){
+ for(const id of ['#sourceFilter','.tabs','#actions','footer','#bulk'])replaceIfChanged(id,'');
+ const html=view==='Storage'?storagePanel():historyPanel();
+ const loading=view==='Storage'?!disk&&(demo||data.managedDisk):!historyRows;
+ replaceIfChanged('#listing',html+(pageError?'<p class="warn">'+esc(pageError)+'</p>':loading?'<p class="help">Loading…</p>':''))
+}
+function extra(action,id,t){
+ switch(action){
+ case 'theme':theme(!isDark());break;
+ case 'speed':if(!id||t)speedDialog(t);break;
+ case 'guard':guardDialog();break;
+ case 'days':days=+id;listing();break;
+ case 'refresh':loadPanel();break;
+ case 'diskSort':order=order==='size'?'name':'size';listing();break;
+ case 'folder':folder=id;tab='All';query='';marked.clear();renderPage();break;
+ case 'diskTab':tab=id;marked.clear();visibleCount=100;listing();break;
+ case 'mark':if(marked.has(+id))marked.delete(+id);else if(marked.size<100)marked.add(+id);else msg('Select up to 100 files.');$('#listing')._markup=null;listing();break;
+ case 'erase':eraseFiles();break;
+ case 'fake':msg('Downloads are disabled in the demo.');break;
+ case 'clearFiles':marked.clear();listing();break;
+ case 'selectAll':chosen.clear();displayed.slice(0,100).forEach(x=>chosen.set(x.hash,x.added));listing();break;
+ case 'clearPick':chosen.clear();listing();break;
+ case 'pickRow':if(!t)break;if(chosen.has(id))chosen.delete(id);else if(chosen.size<100)chosen.set(id,t.added);else msg('Select up to 100 transfers.');$('#listing')._markup=null;listing();break;
+ case 'batch':batch(id);break;
+ }
+}
+
+
 function act(action,id){
  const t=data.torrents.find(t=>t.hash===id),f=data.filters.find(f=>f.id===+id);
  switch(action){
+ default:extra(action,id,t);break;
  case 'close':dialog.close();break;
-  case 'page':view=id;tab='All';query='';tracker='';renderPage();window.scrollTo(0,0);break;
+  case 'page':view=id;tab='All';query='';tracker=folder=pageError='';chosen.clear();marked.clear();disk=historyRows=null;renderPage();loadPanel();window.scrollTo(0,0);break;
  case 'period':period=+id;$('.periodMenu').value=id;draw();break;
  case 'density':dense=!dense;listing();break;
  case 'more':visibleCount+=100;listing();break;
@@ -519,11 +735,11 @@ function act(action,id){
  const c=t.cleanup;
  data.torrents=data.torrents.filter(a=>a!==t);
  data.releases.unshift({name:t.name+' · ratio '+ratio(c.target),status:'Removed',time:new Date().toISOString(),filter:t.filter,tracker:t.tracker});
- dialog.close();act('page','Activity');msg('Demo · Target reached. Torrent removed, files kept.')}break;
+ dialog.close();act('page','Activity');msg(c.deleteFiles?'Demo · Torrent and files removed.':'Demo · Target reached. Torrent removed, files kept.')}break;
  case 'rss':editRule();break;
  case 'cleanup':if(t?.cleanup)editLimit(t);break;
  case 'managed':tracker='';view='Transfers';tab='All';query='TorrentLeech · Freeleech';renderPage();window.scrollTo(0,0);break;
- case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
+ case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
  case 'ask':if(t)askRemove(t);break;
  case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;
  case 'toggle':if(f)mutate('toggle',{id:f.id,enabled:!f.enabled},f.enabled?'Filter disabled':'Filter enabled');break;
@@ -533,7 +749,7 @@ function act(action,id){
  case 'release':{
  const r=data.releases[+id];if(!r)break;const links=data.torrents.filter(t=>t.filter&&t.filter===r.filter&&t.name===r.name);
  modal(r.name,pairs([['Decision',r.status],['Tracker',r.tracker],['Filter',r.filter||'—'],['Time',date(r.time)]])+(links.length===1?'<button class="primary" data-act="torrent" data-id="'+esc(links[0].hash)+'">View matching torrent</button>':''));break}
- case 'settings':modal('Connections','<div class="drawerStorage">'+storage()+'</div>'+pairs([['qBittorrent',demo?'Simulated':data.qb?'Connected':'Unavailable'],['autobrr',demo?'Simulated':data.auto?'Connected':'Unavailable']])+'<p class="help">'+(demo?'This preview uses sample transfers. Changes reset when you reload. No files or links are sent anywhere.':'Use the native apps for advanced settings. Service credentials and links are set on the server.')+'</p><div class="links">'+native('qb')+native('auto')+'</div>'+(demo?'<button class="primary" data-act="reset">Reset demo</button>':'<button data-act="logout" class="danger">Sign out</button>'));break;
+ case 'settings':modal('Connections','<button class="edit between" data-act="speed">Global speed limits'+icon('gauge')+'</button><div class="drawerStorage">'+storage()+'</div>'+pairs([['qBittorrent',demo?'Simulated':data.qb?'Connected':'Unavailable'],['autobrr',demo?'Simulated':data.auto?'Connected':'Unavailable']])+'<p class="help">'+(demo?'This preview uses sample transfers. Changes reset when you reload. No files or links are sent anywhere.':'Use the native apps for advanced settings. Service credentials and links are set on the server.')+'</p><div class="links">'+native('qb')+native('auto')+'</div>'+(demo?'<button class="primary" data-act="reset">Reset demo</button>':'<button data-act="logout" class="danger">Sign out</button>'));break;
  case 'reset':location.reload();break;
  case 'logout':request('logout',{}).then(()=>location.reload()).catch(e=>msg(e.message));break;
  case 'add':modal('Add torrent',`<label>Magnet link<input name="magnet" placeholder="magnet:?xt=urn:btih:…" autocomplete="off"></label><label>Or choose a .torrent file<input name="file" type="file" accept=".torrent"></label><p class="help">${demo?'Demo only. Nothing will be uploaded or downloaded.':'Uses the default qBittorrent download folder.'}</p><button class="primary">Add torrent</button>`,async fd=>{
@@ -555,12 +771,13 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoun
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(data&&view==='Transfers')draw()},120)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&data)act(b.dataset.act,b.dataset.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&e.target.matches('.search input')){query='';e.target.value='';e.target.blur();listing()}
- if(e.key==='/'&&!dialog.open&&!e.target.matches('input,select')&&$('.search input')){e.preventDefault();$('.search input').focus()}});
+ if(e.key==='/'&&view!=='History'&&!dialog.open&&!e.target.matches('input,select')&&$('.search input')){e.preventDefault();$('.search input').focus()}});
 async function refresh(force=false){
  if(busy&&!force)return;
  const rev=revision;
  try{const out=await request('state');if(rev!==revision||!out)return;
- const first=!data;data=out;record();first?renderPage():render()
+ const first=!data;data=out;record();first?renderPage():render();
+ if(view==='History'&&Date.now()-historyCheck>60000&&!dialog.open){historyCheck=Date.now();loadPanel()}
  }catch(e){$('#alerts').textContent=e.message+' Retrying…';replaceIfChanged('#connection','Offline')}
 }
 async function start(){
