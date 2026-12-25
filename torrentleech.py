@@ -111,8 +111,9 @@ def action_for(prefix, client):
 def check_filter(f, rule):
     idx, actions = f.get("indexers") or [], f.get("actions") or []
     scope = rule.get("scope", "freeleech")
+    # autobrr 1.94 omits false on readback. A freeleech-only rule still requires explicit True.
     if (f.get("id") != rule["fid"] or f.get("name") != FILTER_NAMES[scope]
-            or f.get("freeleech") is not (scope == "freeleech")
+            or f.get("freeleech", False) is not (scope == "freeleech")
             or f.get("freeleech_percent") or f.get("announce_types") != ["NEW"]
             or len(idx) != 1 or idx[0].get("id") != rule["idx"]
             or idx[0].get("identifier") != "torrentleech"

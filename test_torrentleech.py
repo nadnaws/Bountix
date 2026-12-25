@@ -120,6 +120,17 @@ class NativeCases(unittest.TestCase):
         self.assertEqual(rows[0]["cleanup"]["target"],2)
         self.assertNotIn("Freeleech",rows[0]["filter"])
 
+    def test_autobrr_omits_false_on_readback(self):
+        self.rule.setup(dict(SET,scope="all",enabled=False))
+        del self.auto.f["freeleech"]
+        self.rule.setup(dict(SET,scope="all"))
+        self.assertTrue(self.auto.f["enabled"])
+        self.rule.setup(dict(SET,scope="freeleech",enabled=False))
+        del self.auto.f["freeleech"]
+        with self.assertRaises(Invalid):
+            self.rule.setup(SET)
+        self.assertFalse(self.auto.f["enabled"])
+
     def test_unknown_scope_rejected_before_writes(self):
         for value in (False,None,"","ALL","regular",[]):
             with self.assertRaises(Invalid):
