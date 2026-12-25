@@ -114,6 +114,68 @@ class RSSCases(unittest.TestCase):
         self.assertIn("/7/",self.reader.call_args.args[0])
         self.assertFalse(approved_ids([dict(r,freeleech=False)],time.time()))
 
+    def test_late_irc_confirmations_survive_restart_and_add_once(self):
+        self.rule.setup(dict(SET,feed='synthetic-token'))
+        self.poll(item(2,""),item(3,""))
+        self.q.call.assert_not_called()
+        self.assertIn("2 awaiting confirmation",self.rule.inspect({},[])[0]["note"])
+        self.rule=RSS(self.path,self.q,self.reader,self.auto,"local")
+        self.auto.return_value={"data":[dict(indexer=dict(identifier="torrentleech"),
+            implementation="IRC",torrent_id=n,freeleech=True,timestamp=datetime.now(timezone.utc).isoformat())
+            for n in ("1","2","3")]}
+        self.poll(item(2,""))
+        self.q.call.assert_called_once()
+        self.poll(item(2,""),item(3,""))
+        self.poll(item(2,""),item(3,""))
+        self.assertEqual(self.q.call.call_count,2)
+        self.assertIn("0 awaiting confirmation", self.rule.inspect({},[])[0]["note"])
+
+    def test_update_preserves_old_seen_ids_and_rule(self):
+        with self.rule.db() as db:
+            db.execute("DROP TABLE pending")
+            db.execute("INSERT INTO seen VALUES('42')")
+        self.rule=RSS(self.path,self.q,self.reader,self.auto,"local")
+        self.poll(item(42),item(43,""))
+        self.q.call.assert_not_called()
+        self.assertIn("1 awaiting confirmation",self.rule.inspect({},[])[0]["note"])
+        self.assertEqual(self.rule.inspect({},[])[0]["target"],SET["target"])
+
+    def test_pending_deadline_never_extends(self):
+        with patch("torrentleech.time.time") as clock:
+            clock.return_value=1000
+            self.poll(item(8,""),item(9,""))
+            clock.return_value=1540
+            self.poll(item(8,""),item(9,""))
+            clock.return_value=1600
+            self.poll(item(8),item(9,""))
+            self.q.call.assert_called_once()
+            clock.return_value=1660
+            self.poll(item(8),item(9))
+            self.assertIn("1 skipped",self.rule.inspect({},[])[0]["note"])
+            self.q.call.assert_called_once()
+
+    def test_negative_marker_and_pause_cancel_pending(self):
+        self.poll(item(2,""),item(3,""))
+        self.poll(item(2,"<freeleech>false</freeleech>"),item(3,""))
+        self.poll(item(2),item(3,""))
+        self.rule.setup(dict(SET,enabled=False))
+        self.source=feed(item(1))
+        self.rule.setup(SET)
+        self.poll(item(2),item(3))
+        self.q.call.assert_not_called()
+
+    def test_markerless_feed_status_and_api_outage(self):
+        self.auto.side_effect=ValueError("private-token")
+        self.source=feed(item(1,""),item(2,""))
+        with self.rule.db() as db:
+            db.execute("UPDATE rule SET checked=0")
+        self.rule.intake()
+        note=self.rule.inspect({},[])[0]["note"]
+        self.assertIn("2 in feed · 1 new · 1 awaiting confirmation",note)
+        self.assertIn("No feed markers. Could not read autobrr releases",note)
+        self.assertNotIn("private-token",note)
+        self.q.call.assert_not_called()
+
     def test_pause_and_reenable(self):
         self.rule.setup(dict(SET,enabled=False))
         self.poll(item(2))

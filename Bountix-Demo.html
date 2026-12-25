@@ -545,7 +545,7 @@ function editRule(){
  ${demo?'<p class="help">Sample feed only. Keep your private key out of this demo.</p>':'<label>Private RSS link or RSS key<input type="password" autocomplete="new-password" name="feed" maxlength="2500" placeholder="'+(r.configured?'Leave blank to keep the current feed':'https://rss.torrentleech.org/…')+'" '+(r.configured?'':'required')+'></label>'}
  <label>New freeleech releases<select name="enabled"><option value="0">Pause new grabs</option><option value="1" ${r.enabled?'selected':''}>Add automatically</option></select></label>
  ${targetFields(r)}
- <p class="help">Bountix checks every minute and skips the initial feed and unconfirmed entries. Changes apply to future grabs. Pausing RSS leaves existing cleanup rules running.</p>
+ <p class="help">Bountix skips the initial feed and checks every minute. New releases without a freeleech flag wait up to 10 minutes for confirmation from autobrr. Pausing cancels pending grabs and keeps existing cleanup rules running.</p>
  <p class="help">Use a target that meets your tracker requirements. Bountix measures the local qBittorrent ratio. Files stay on disk.</p>
  <button class="primary">${r.configured?'Save rule':'Save and check feed'}</button>`, async fd=>{
  const p={enabled:fd.get('enabled')==='1',feed:(fd.get('feed')||'').trim(),hours:+fd.get('hours'),target:+fd.get('target')};

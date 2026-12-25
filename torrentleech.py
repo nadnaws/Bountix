@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 POLL_SECONDS = 60
+CONFIRM_SECONDS = 600
 LABEL = "TorrentLeech · Freeleech"
 HOSTS = {"torrentleech.org", "www.torrentleech.org", "rss.torrentleech.org"}
 DOWNLOAD = re.compile(r"^/(?:rss/)?download/(\d+)(?:/|$)")
@@ -156,6 +157,7 @@ class RSS:
                     id INTEGER PRIMARY KEY CHECK(id=1), url TEXT, active INTEGER, target REAL,
                     hours REAL, since REAL, checked REAL, note TEXT);
                 CREATE TABLE IF NOT EXISTS seen (number TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS pending (number TEXT PRIMARY KEY, deadline REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS tasks (
                     tag TEXT PRIMARY KEY, client TEXT, hash TEXT, added INTEGER, target REAL,
                     hours REAL, number TEXT, created REAL, enabled INTEGER);
@@ -186,11 +188,14 @@ class RSS:
 
     def verify(self, entries):
         if not any(mark is None for _,mark,_ in entries.values()):
-            return set()
+            return set(), ""
         try:
-            return approved_ids(self.autobrr("release?limit=100"), time.time())
+            hits = approved_ids(self.autobrr("release?limit=100"), time.time())
         except Exception:
-            return set()
+            return set(), "Could not read autobrr releases. Check the API connection."
+        if not hits:
+            return set(), "No recent freeleech confirmations. Check TorrentLeech IRC in autobrr."
+        return hits, f"Recent freeleech confirmations from autobrr: {len(hits)}."
 
     def setup(self, p):
         target,hours = limits(p)
@@ -206,17 +211,22 @@ class RSS:
             if rule and url == rule["url"] and not (active and not rule["active"]):
                 with self.db() as db:
                     db.execute("UPDATE rule SET target=?,hours=?,active=?",(target,hours,active))
+                    if not active:
+                        db.execute("DELETE FROM pending")
+                        db.execute("UPDATE rule SET note=?", ("RSS paused. No releases awaiting confirmation.",))
+                        self.last = ""
                 return
             entries = self.read(url)
             current = time.time()
-            hits = self.verify(entries)
+            hits, status = self.verify(entries)
             count = sum(m is True or (m is None and n in hits) for n,(_,m,_) in entries.items())
             note = f"Skipped {len(entries)} existing entries. {count} confirmed freeleech."
-            if not any(m is not None for _,m,_ in entries.values()) and not hits:
-                note += " No usable markers. Set up TorrentLeech IRC in autobrr for exact confirmations."
+            if not any(m is not None for _,m,_ in entries.values()):
+                note += " No feed markers. " + status
             elif not count:
-                note += " Unconfirmed entries will be skipped."
+                note += " Only confirmed new releases qualify."
             with self.db() as db:
+                db.execute("DELETE FROM pending")
                 db.executemany("INSERT OR IGNORE INTO seen VALUES(?)",[(n,) for n in entries])
                 db.execute("INSERT OR REPLACE INTO rule VALUES(1,?,?,?,?,?,?,?)",
                            (url,active,target,hours,current,current,note))
@@ -265,18 +275,28 @@ class RSS:
             with self.db() as db:
                 db.execute("UPDATE rule SET checked=?",(now,))
             entries = self.read(rule["url"])
+            hits, status = self.verify(entries)
+            sent = errors = 0
             with self.db() as db:
-                new = [(n,v) for n,v in entries.items() if not db.execute(
-                    "SELECT 1 FROM seen WHERE number=?",(n,)).fetchone()]
-            hits = self.verify(dict(new))
-            skipped = sent = errors = 0
-            for n,(url,marked,issued) in reversed(new):
+                skipped = db.execute("DELETE FROM pending WHERE deadline < ?", (now,)).rowcount
+                pending = {row["number"] for row in db.execute("SELECT number FROM pending")}
+                new = {n for n in entries if not db.execute(
+                    "SELECT 1 FROM seen WHERE number=?",(n,)).fetchone()}
+            for n,(url,marked,issued) in reversed(entries.items()):
+                if n not in new and n not in pending:
+                    continue
+                # Only retry missing evidence. Never store signed links or replay an add.
                 with self.db() as db:
                     db.execute("INSERT OR IGNORE INTO seen VALUES(?)",(n,))
-                if (issued is not None and (issued < rule["since"] or issued > now + 300)
-                    or marked is False or (marked is None and n not in hits)):
-                    skipped += 1
-                    continue
+                    if (issued is not None and (issued < rule["since"] or issued > now + 300)
+                            or marked is False):
+                        db.execute("DELETE FROM pending WHERE number=?", (n,))
+                        skipped += 1
+                        continue
+                    if marked is None and n not in hits:
+                        db.execute("INSERT OR IGNORE INTO pending VALUES(?,?)", (n, now+CONFIRM_SECONDS))
+                        continue
+                    db.execute("DELETE FROM pending WHERE number=?", (n,))
                 tag = "bountix-tl-" + secrets.token_hex(12)
                 try:
                     raw,_ = self.fetch(url)
@@ -292,10 +312,14 @@ class RSS:
                     errors += 1
                     with self.db() as db:
                         self.log(db,"Submission failed · #"+n,"Error")
-            note=f"{sent} submitted · {skipped} skipped · {errors} failed"
-            if not any(m is not None for _,m,_ in entries.values()) and not hits:
-                note += ". No feed markers. Only exact freeleech confirmations from autobrr qualify."
             with self.db() as db:
+                waiting = db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
+                note = (f"{len(entries)} in feed · {len(new)} new · {waiting} awaiting confirmation · "
+                        f"{sent} submitted · {skipped} skipped · {errors} failed.")
+                if not any(m is not None for _,m,_ in entries.values()):
+                    note += " No feed markers."
+                if status:
+                    note += " " + status
                 db.execute("UPDATE rule SET note=?",(note,))
             self.last = ""
 
