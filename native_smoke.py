@@ -139,6 +139,8 @@ def dashboard_test(root):
             document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));check(!document.querySelector('#intro'),'dismiss');
             check(getComputedStyle(document.querySelector(innerWidth>700?'aside':'nav')).backdropFilter!=='none','glass');
         }
+        // Check the final canvas color independently of theme transition timing.
+        document.body.style.setProperty('transition','none','important');
         fit();check(isDark(),'dark default');
         check(getComputedStyle(document.getElementById('dn')).color==='rgb(255, 97, 102)','red download');
         check(getComputedStyle(document.getElementById('ul')).color==='rgb(234, 213, 180)','warm upload');
