@@ -227,14 +227,25 @@ def login_qb(state, cfg):
             if not cfg["password"]:
                 raise SystemExit("A password is required. Your qBittorrent account is unchanged.")
             bountix.cfg.update(cfg)
+    client = bountix.Qbit()
     try:
-        version = bountix.Qbit().call("app/version")
+        version = client.call("app/version")
     except (ValueError, urllib.error.HTTPError):
         raise SystemExit("qBittorrent login failed. Check the Web UI credentials and rerun setup.")
     if state.get("legacy"):
         state.update(user=cfg["user"], password=cfg["password"], qb_verified=True)
         save(STATE, state)
     print("qBittorrent", version)
+    if state.get("init_peer_limits"):
+        # Only the installer that created this profile should set its defaults.
+        limits = dict(max_connec=-1, max_connec_per_torrent=-1,
+                      max_uploads=-1, max_uploads_per_torrent=-1)
+        client.call("app/setPreferences", {"json": json.dumps(limits)})
+        prefs = client.call("app/preferences")
+        if any(prefs.get(key) != value for key, value in limits.items()):
+            raise SystemExit("Could not verify qBittorrent peer connections and upload slots. Rerun setup.")
+        del state["init_peer_limits"]
+        save(STATE, state)
 
 
 def prepare(managed=()):
@@ -378,6 +389,7 @@ def main(action):
     state = json.loads(STATE.read_text())
     if action == "qb":
         state["new_qb"] = True
+        state["init_peer_limits"] = True
         save(STATE, state)
         print(qb_config(state["password"]), end="")
     elif action == "host":

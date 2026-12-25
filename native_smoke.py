@@ -251,7 +251,16 @@ def run(root):
             b.Qbit().call("app/setPreferences",{"json":json.dumps({"web_ui_password":pw})})
             b.cfg["password"]=pw
         print("qBittorrent",b.qb.call("app/version"))
-        state=dict(auto_password=secrets.token_hex(20),password=pw)
+        state=dict(auto_password=secrets.token_hex(20),password=pw,new_qb=True,init_peer_limits=True)
+        provision.login_qb(state,b.cfg)
+        prefs=b.qb.call("app/preferences")
+        assert all(prefs[k]==-1 for k in ("max_connec","max_connec_per_torrent","max_uploads","max_uploads_per_torrent"))
+        assert b.qb.call("transfer/uploadLimit")==0
+        b.qb.call("app/setPreferences",{"json":json.dumps({"max_uploads":17})})
+        state=json.loads(provision.STATE.read_text())
+        provision.login_qb(state,b.cfg)
+        assert b.qb.call("app/preferences")["max_uploads"]==17
+        print("PASS unlimited connections and slots on first setup, custom limit retained on resume")
         # Simulate the pre-IRC installer and its original limited API token.
         provision.SCOPES=["downloaders:read","filters:write","releases:read"]
         provision.connect(state,provision.session_api(b.cfg["auto"]))
