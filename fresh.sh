@@ -4,16 +4,6 @@ set -euo pipefail
 [[ $ID == ubuntu && $VERSION_ID == 24.04 && $(uname -m) == x86_64 ]] || { echo 'Quick install requires Ubuntu 24.04 x86-64.'; exit 1; }
 exec 9>/run/bountix-install.lock
 flock -n 9 || { echo 'Another setup is running.'; exit 1; }
-if [[ ! -e /etc/bountix/setup.json ]]; then
-    for name in bountix-qb bountix-auto; do
-        if id "$name" >/dev/null 2>&1 || [[ -e /var/lib/$name || -e /etc/systemd/system/$name.service ]]; then
-            echo "Existing $name detected. Use dashboard-only setup."; exit 1
-        fi
-    done
-    if command -v qbittorrent-nox >/dev/null || command -v autobrr >/dev/null || [[ -e /etc/bountix/config.json || -e /opt/bountix/autobrr || -e /etc/systemd/system/bountix.service ]]; then
-        echo 'Existing installation detected. Use dashboard-only setup.'; exit 1
-    fi
-fi
 install -d -m 0700 /etc/bountix
 provision() { /usr/bin/python3 -I -B provision.py "$@"; }
 echo 'Bountix  /  Ubuntu 24.04'
@@ -25,18 +15,16 @@ apt-get install --no-install-recommends -y -qq ca-certificates qbittorrent-nox
 install -d -m 0755 /opt/bountix
 if [[ ! -x /opt/bountix/autobrr ]]; then
 /usr/bin/python3 -I - <<'PY'
-import urllib.request, json, hashlib, io, tarfile, pathlib
-def get(url):
-    with urllib.request.urlopen(url, timeout=90) as resp:
-        return resp.read(200_000_000)
-meta=json.loads(get('https://api.github.com/repos/autobrr/autobrr/releases/tags/v1.94.0'))
-asset=next((x for x in meta['assets'] if x['name'].lower().endswith(('linux_x86_64.tar.gz','linux_amd64.tar.gz'))),None)
-if not asset:
-    raise SystemExit('No supported Linux x86-64 autobrr release was found.')
-print('Fetching',asset['name'])
-data=get(asset['browser_download_url'])
-if asset.get('digest') != 'sha256:'+hashlib.sha256(data).hexdigest():
-    raise SystemExit('GitHub release digest missing or mismatched. Stopped before extraction.')
+import urllib.request, hashlib, io, tarfile, pathlib
+# Pin the published digest. The release API rate limits shared server IPs.
+name = 'autobrr_1.94.0_linux_x86_64.tar.gz'
+url = 'https://github.com/autobrr/autobrr/releases/download/v1.94.0/' + name
+digest = 'd261e8eaefac90ce074a49cc4063353415ca576f8fa4ad26336ae650de1df44d'
+print('Fetching', name, flush=True)
+with urllib.request.urlopen(url, timeout=90) as resp:
+    data = resp.read(200_000_000)
+if hashlib.sha256(data).hexdigest() != digest:
+    raise SystemExit('Unexpected release checksum. Stopped before extraction.')
 with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
     for binary in ['autobrr']:
         member=next(m for m in archive.getmembers() if m.isfile() and m.name in (binary,'./'+binary))
@@ -52,8 +40,8 @@ echo '[2/4] Starting private services'
 for name in bountix-qb bountix-auto; do
     if ! id "$name" >/dev/null 2>&1; then
         useradd --system --user-group --home-dir "/var/lib/$name" --create-home --shell /usr/sbin/nologin "$name"
+        chmod 0711 "/var/lib/$name"
     fi
-    chmod 0711 "/var/lib/$name"
 done
 runuser -u bountix-auto -- mkdir -p -m 0700 /var/lib/bountix-auto/config
 runuser -u bountix-qb -- mkdir -p -m 0700 /var/lib/bountix-qb/.config/qBittorrent /var/lib/bountix-qb/Downloads
@@ -62,6 +50,7 @@ if [[ ! -s "$qb_file" ]]; then
     provision qb | runuser -u bountix-qb -- sh -c 'umask 077; cat > "$1.new" && test -s "$1.new" && mv "$1.new" "$1"' sh "$qb_file"
 fi
 for name in bountix-qb bountix-auto; do
+ [[ ! -e /etc/systemd/system/$name.service ]] || continue
  launch='/usr/bin/stdbuf -oL /usr/bin/qbittorrent-nox --webui-port=8080'
  if /usr/bin/qbittorrent-nox --help 2>&1 | grep -q -- '--confirm-legal-notice'; then launch="$launch --confirm-legal-notice"; fi
  if [[ $name == bountix-auto ]]; then launch='/opt/bountix/autobrr --config=/var/lib/bountix-auto/config'; fi
@@ -92,6 +81,7 @@ EOF
 done
 systemctl daemon-reload
 systemctl enable --now bountix-qb bountix-auto
+for name in bountix-qb bountix-auto; do systemctl is-active --quiet "$name"; done
 echo '[3/4] Testing logins and connecting both apps'
 provision link
 echo '[4/4] Setting up dashboard access'

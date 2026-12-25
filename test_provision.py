@@ -16,7 +16,7 @@ class SetupTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for p in [patch.object(setup, 'STATE', self.root/'setup.json'),
+        for p in [patch.object(setup, 'verify_listener'), patch.object(setup, 'STATE', self.root/'setup.json'),
                   patch.object(bountix, 'CONFIG', self.root/'config.json'),
                   patch.dict(bountix.cfg, qb="http://127.0.0.1:8080", clear=True)]:
             p.start()
@@ -99,3 +99,52 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(api.call_args.args[0], 'downloaders/test')
         self.assertEqual(json.loads(setup.STATE.read_text())['token'], 'test-token')
         self.assertFalse(bountix.CONFIG.exists())
+
+    def test_resume_only_checks_unused_ports(self):
+        with patch.object(setup, 'classify_service', return_value=True), \
+             patch.object(setup.subprocess, 'run', return_value=Mock(returncode=0)), \
+             patch.object(setup, 'check_ports') as ports:
+            self.assertEqual(setup.inspect_host(), ['bountix-qb', 'bountix-auto'])
+            ports.assert_called_once_with('127.0.0.1', [8787])
+
+    def test_decline_resume_writes_no_credentials(self):
+        with patch('builtins.input', return_value='n'), self.assertRaises(SystemExit):
+            setup.prepare(['bountix-qb'])
+        self.assertFalse(setup.STATE.exists())
+
+    def test_existing_user_name_alone_is_insufficient(self):
+        with patch.object(setup.pwd, 'getpwnam', return_value=Mock(pw_uid=1001)), \
+             self.assertRaisesRegex(SystemExit, 'Unrecognized'):
+            setup.classify_service('bountix-qb')
+
+    def test_existing_qb_password_never_reset(self):
+        self.state.update(legacy=['bountix-qb'])
+        cfg = dict(user='admin', password=self.state['password'])
+        with patch.object(setup.subprocess, 'check_output', return_value=setup.qb_config('old')), \
+             patch.object(setup, 'temporary_password') as journal, \
+             patch('builtins.input', return_value='original'), patch('getpass.getpass', return_value='old'), \
+             patch.object(bountix.Qbit, 'call', return_value='4.6.3') as call:
+            setup.login_qb(self.state, cfg)
+        call.assert_called_once_with('app/version')
+        journal.assert_not_called()
+        self.assertEqual((self.state['user'], self.state['password']), ('original', 'old'))
+
+    def test_temporary_qb_password_rotated_and_verified(self):
+        self.state.update(legacy=['bountix-qb'])
+        cfg = dict(user='admin', password=self.state['password'])
+        with patch.object(setup.subprocess, 'check_output', side_effect=[
+                '[Preferences]', 'a'*32, 'A temporary password is provided for this session: temp-only']), \
+             patch.object(bountix.Qbit, 'call', side_effect=[None, '4.6.3']) as call:
+            setup.login_qb(self.state, cfg)
+        self.assertEqual([c.args[0] for c in call.call_args_list], ['app/setPreferences','app/version'])
+        self.assertNotIn('temp-only', setup.STATE.read_text())
+        self.assertTrue(self.state['qb_verified'])
+
+    def test_existing_autobrr_login_preserved(self):
+        self.state.update(legacy=['bountix-auto'])
+        api = Mock(side_effect=[HTTPError('',503,'',{},None),None,{'key':'new-key'}])
+        with patch('builtins.input', return_value='original'), patch('getpass.getpass', return_value='old'), \
+             patch.object(bountix,'autobrr',side_effect=[[self.client],[self.client],[],[]]):
+            setup.connect(self.state, api)
+        self.assertEqual([a.args[0] for a in api.call_args_list],['auth/onboard','auth/login','keys'])
+        self.assertEqual(api.call_args_list[1].args[1],dict(username='original', password='old'))

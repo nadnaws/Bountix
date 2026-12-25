@@ -26,6 +26,10 @@ if [[ $# -eq 1 ]]; then
     echo "Bountix is already installed. Keeping your settings."
     exec /usr/local/bin/bountix status
   fi
+  if [[ -s /etc/bountix/config.json && ! -e /etc/bountix/setup.json ]]; then
+    echo "Existing dashboard found. Keeping your configuration."
+    exec bash bountix-cli status
+  fi
   bash fresh.sh
 fi
 install -d -m 0755 /opt/bountix

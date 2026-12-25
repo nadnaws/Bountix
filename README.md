@@ -25,6 +25,8 @@ Setup installs qBittorrent and autobrr, creates their logins, connects the downl
 
 Use an interactive shell with curl, systemd, standard Ubuntu repositories including Universe, and snap support for public HTTPS. Quick setup downloads and runs the current public branch as root. Review [setup.sh](setup.sh), [install.sh](install.sh), [fresh.sh](fresh.sh), [provision.py](provision.py) and [https.sh](https.sh) first if needed.
 
+**Got “Existing bountix-qb detected”?** Run the same install line again and choose **y** at **Resume setup**. The installer checks for the original Bountix accounts and services. It keeps existing settings and downloads. It replaces a temporary qBittorrent password automatically when the current service log is available. If you already chose a permanent password, enter it only at the hidden terminal prompt. An existing autobrr account also needs its login. Never paste keys or passwords into chat.
+
 If interrupted, run the same line again. A completed installation shows status. On certificate failure, verify DNS and inbound port 80 before retrying. Keep setup output private.
 
 If you already manage qBittorrent and autobrr, use the dashboard-only installer with Git and Python 3.11+ installed. This path needs your existing service addresses and credentials, an autobrr API token and the dashboard origin. Configure your own proxy or SSH forward.
@@ -73,7 +75,7 @@ The private feed URL, rule, seen IDs, local tasks, and last 100 events are store
 
 The local ports are 8787 for Bountix, 8080 for qBittorrent and 7474 for autobrr. To use a native interface, add a Termius local forward for its port and open that address on 127.0.0.1. Keep these ports off the public firewall.
 
-Fresh installs use the Ubuntu qBittorrent package and [autobrr v1.94.0](https://github.com/autobrr/autobrr/releases/tag/v1.94.0). Bountix checks the release asset against GitHub’s SHA-256 digest. The dashboard key can read download clients and releases and edit filters. The native account password stays out of the dashboard service. Protect the root-only files under `/etc/bountix`, including credentials in `setup.json` and `config.json`. Dashboard sessions expire after 12 hours or a restart.
+Fresh installs use the Ubuntu qBittorrent package and [autobrr v1.94.0](https://github.com/autobrr/autobrr/releases/tag/v1.94.0). Bountix downloads the release directly and checks it against the published SHA-256 digest pinned in the installer. The dashboard key can read download clients and releases and edit filters. The native account password stays out of the dashboard service. Protect the root-only files under `/etc/bountix`, including credentials in `setup.json` and `config.json`. Dashboard sessions expire after 12 hours or a restart.
 
 Stopping `bountix` leaves `bountix-qb` and `bountix-auto` running. To update just the dashboard from a Git checkout, run `git pull --ff-only`, then `bash install.sh --check` and `sudo bash install.sh`. This advanced path prompts for service credentials and a new dashboard password. Keep the exact HTTPS origin if using the managed proxy.
 
