@@ -24,7 +24,8 @@ import bountix
 STATE = Path("/etc/bountix/setup.json")
 RESET = STATE.with_name("reset.json")
 LOCAL = "http://127.0.0.1:8787"
-SCOPES = ["downloaders:read", "filters:write", "releases:read"]
+TRACKER_SCOPES = ["indexers:write", "irc:write"]
+SCOPES = ["downloaders:read", "filters:write", "releases:read", *TRACKER_SCOPES]
 
 
 def save(path, data):
@@ -279,6 +280,7 @@ def connect(state, api):
     if "token" not in state:
         result = api("keys", {"name": "Bountix", "scopes": SCOPES})
         state["token"] = result.get("data", result)["key"]
+        state["native_tracker"] = True
         save(STATE, state)
     bountix.cfg["token"] = state["token"]
     if not bountix.clients(bountix.autobrr("downloaders")):
@@ -316,8 +318,30 @@ def link(state):
     save(bountix.CONFIG, dict(cfg, token=state["token"]))
 
 
+def upgrade_tracker():
+    # Only upgrade the local account created and verified by quick setup.
+    if not STATE.exists():
+        return
+    state = json.loads(STATE.read_text())
+    cfg = json.loads(bountix.CONFIG.read_text())
+    if (cfg.get("auto") != "http://127.0.0.1:7474" or not state.get("token")
+            or cfg.get("token") != state["token"] or state.get("native_tracker")):
+        return
+    if not state.get("tracker_token"):
+        verify_listener("bountix-auto", 7474)
+        api = session_api(cfg["auto"])
+        api("auth/login",dict(username=state.get("auto_user","bountix"),password=state["auto_password"]))
+        result = api("keys",dict(name="Bountix TorrentLeech",scopes=TRACKER_SCOPES))
+        state["tracker_token"] = result.get("data",result)["key"]
+        save(STATE, state)
+    if cfg.get("tracker_token") != state["tracker_token"]:
+        save(bountix.CONFIG, dict(cfg,tracker_token=state["tracker_token"]))
+
+
 def main(action):
     os.umask(0o077)
+    if action == "upgrade-tracker":
+        return upgrade_tracker()
     if action == "prepare":
         return prepare(inspect_host())
     state = json.loads(STATE.read_text())

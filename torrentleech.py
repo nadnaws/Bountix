@@ -1,23 +1,19 @@
-"""TorrentLeech RSS intake and per-transfer cleanup, independent of dashboard polling."""
+"""Manage a native autobrr IRC filter and keep cleanup local to qBittorrent."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 import hashlib
 import math
-from pathlib import Path
 import re
 import secrets
 import sqlite3
 import threading
 import time
-from urllib.parse import urlsplit
-import xml.etree.ElementTree as ET
+from urllib.error import HTTPError
 
-POLL_SECONDS = 60
-CONFIRM_SECONDS = 600
 LABEL = "TorrentLeech · Freeleech"
-HOSTS = {"torrentleech.org", "www.torrentleech.org", "rss.torrentleech.org"}
-DOWNLOAD = re.compile(r"^/(?:rss/)?download/(\d+)(?:/|$)")
+SERVER = "irc.torrentleech.org"
+CHANNEL = "#tlannounces"
+MACRO = "{{.TorrentID}}"
 ID = re.compile(r"[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?")
 RATIO = "Select a positive ratio up to 9998 and a nonnegative minimum seed time."
 
@@ -35,103 +31,72 @@ def limits(p):
     return r, h
 
 
-def address(value, download=False):
-    s = value.strip()
-    if not download and re.fullmatch(r"[a-zA-Z0-9_.~-]{8,256}", s):
-        s = "https://rss.torrentleech.org/" + s
-    if len(s) > 2500 or re.search(r"[\s\\\x00-\x1f]", s):
-        raise Invalid("Enter your TorrentLeech HTTPS feed link or RSS key.")
-    u = urlsplit(s)
-    if u.scheme != "https" or u.netloc.lower() not in HOSTS or u.fragment:
-        raise Invalid("Use the official TorrentLeech HTTPS feed.")
-    if download:
-        if not DOWNLOAD.match(u.path):
-            raise Invalid("No supported TorrentLeech download link.")
-    elif u.hostname != "rss.torrentleech.org" or len(u.path.strip("/")) < 8:
-        raise Invalid("Use your complete TorrentLeech RSS URL or RSS key.")
-    return s
+def key_from(value):
+    match = re.fullmatch(r"(?:https://rss\.torrentleech\.org/)?([A-Fa-f0-9]{20})/?", value.strip())
+    if not match:
+        raise Invalid("Use the 20-character TorrentLeech RSS key without brackets.")
+    return match[1]
 
 
-def local(tag):
-    return tag.rsplit("}", 1)[-1].lower()
-
-
-def flag(item):
-    # Structured markers only. No size guesses or free-text substring matches.
-    signals = []
-    for node in item.iter():
-        key = local(node.tag)
-        value = (node.text or "").strip().lower()
-        if key == "attr":
-            key = node.get("name", "").lower()
-            value = node.get("value", "").strip().lower()
-        if key in ("freeleech", "isfreeleech", "is_freeleech"):
-            signals.append(value in ("1", "true", "yes", "100%", "100"))
-        elif key == "downloadvolumefactor":
-            signals.append(bool(re.fullmatch(r"0(?:\.0+)?", value)))
-        elif key in ("freeleechpercent", "freeleech_percent"):
-            signals.append(value in ("100", "100%"))
-        elif key in ("tag", "category") and value == "freeleech":
-            signals.append(True)
-        elif key in ("tag", "category") and re.search(r"free.?leech|%|neutral.?leech",value):
-            signals.append(False)
-    return all(signals) if signals else None
-
-
-def parse(raw):
-    if len(raw) > 4_194_304 or b"<!doctype" in raw.lower() or b"<!entity" in raw.lower() or b"\x00" in raw:
-        raise Invalid("Unsupported feed format.")
-    root = ET.fromstring(raw)
-    if local(root.tag) != "rss" or root.find("channel") is None:
-        raise Invalid("No RSS channel returned. Check the key.")
-    result = {}
-    for item in root.findall("./channel/item"):
-        links = [n.get("url") for n in item if local(n.tag) == "enclosure"]
-        links += [n.text for n in item if local(n.tag) in ("link","guid","downloadurl")]
-        if len(result) > 1000:
-            raise Invalid("Feed contains too many entries.")
-        for url in links:
-            if not url:
-                continue
-            try:
-                url = address(url, True)
-            except (Invalid, ValueError):
-                continue
-            number = DOWNLOAD.match(urlsplit(url).path)[1]
-            pub = item.findtext("pubDate")
-            try:
-                issued = parsedate_to_datetime(pub).timestamp() if pub else None
-            except (ValueError, TypeError, OverflowError):
-                issued = None
-            marked = flag(item)
-            if number in result and marked != result[number][1]:
-                marked = False
-            result[number] = (url, marked, issued)
-            break
-    if not result:
-        raise Invalid("No usable TorrentLeech download links. Check the feed and RSS key.")
+def items(result):
+    if isinstance(result, dict):
+        result = result.get("data")
+    if not isinstance(result, list):
+        raise Invalid("Unexpected response from autobrr. Check your version and permissions.")
     return result
 
 
-def approved_ids(raw, now):
-    """Only exact TorrentLeech IRC IDs with a positive freeleech flag can fill gaps."""
-    rows = raw.get("data", []) if isinstance(raw, dict) else raw
-    found = {}
-    for r in rows or []:
-        idx = r.get("indexer") or {}
-        if not isinstance(idx, dict) or idx.get("identifier","").lower() != "torrentleech":
-            continue
-        if str(r.get("implementation","")).lower() != "irc":
-            continue
-        try:
-            dt = datetime.fromisoformat(r["timestamp"]).timestamp()
-        except (KeyError, TypeError, ValueError):
-            continue
-        n = str(r.get("torrent_id") or "")
-        if n.isdigit() and 0 <= now-dt <= 3600:
-            found[n] = (found.get(n,True) and r.get("freeleech") is True
-                        and r.get("freeleech_percent") in (None, "", 0, 100, "100", "100%"))
-    return {n for n in found if found[n]}
+def one(result):
+    if isinstance(result, dict):
+        return result.get("data", result)
+    raise Invalid("autobrr did not return the saved settings.")
+
+
+def find_indexer(rows):
+    found = [i for i in items(rows) if i.get("identifier") == "torrentleech"
+             and i.get("implementation") == "irc" and not i.get("archived")]
+    if len(found) > 1:
+        raise Invalid("Multiple TorrentLeech IRC indexers found. Resolve duplicates in autobrr.")
+    return found[0] if found else None
+
+
+def network(rows):
+    found = [n for n in items(rows) if n.get("server","").lower() == SERVER]
+    if len(found) > 1:
+        raise Invalid("Multiple TorrentLeech networks found. Check IRC in autobrr.")
+    return found[0] if found else None
+
+
+def channel(net):
+    return next((c for c in net.get("channels") or []
+                 if c.get("name","").lower() == CHANNEL and c.get("enabled")), None)
+
+
+def native_filter():
+    # Omitted slices become SQL NULL on autobrr's SQLite backend.
+    fields = ("origins except_origins bonus resolutions codecs sources containers match_hdr "
+              "except_hdr match_other except_other match_release_types formats quality media "
+              "match_language except_language").split()
+    return dict(name=LABEL,enabled=False,freeleech=True,announce_types=["NEW"],
+                **{field:[] for field in fields})
+
+
+def action_for(prefix, client):
+    return dict(name="Send to qBittorrent", type="QBITTORRENT", enabled=True,
+                client_id=client, tags=prefix+MACRO, reannounce_delete=False)
+
+
+def check_filter(f, rule):
+    idx, actions = f.get("indexers") or [], f.get("actions") or []
+    if (f.get("id") != rule["fid"] or f.get("name") != LABEL or f.get("freeleech") is not True
+            or f.get("freeleech_percent") or f.get("announce_types") != ["NEW"]
+            or len(idx) != 1 or idx[0].get("id") != rule["idx"]
+            or idx[0].get("identifier") != "torrentleech"
+            or len(actions) != 1 or actions[0].get("type") != "QBITTORRENT"
+            or actions[0].get("enabled") is not True or actions[0].get("reannounce_delete")
+            or actions[0].get("client_id") != rule["downloader"]
+            or actions[0].get("tags") != rule["prefix"]+MACRO):
+        raise Invalid("Check the TorrentLeech filter in autobrr. Expected freeleech only, one IRC indexer and one tagged qBittorrent action.")
 
 
 def ready(t, target, hours):
@@ -143,26 +108,32 @@ def ready(t, target, hours):
             and t.get("seeding_time", 0) >= hours*3600)
 
 
-class RSS:
-    def __init__(self, path, qb, fetch, autobrr, client):
-        self.path, self.qb, self.fetch, self.autobrr = path, qb, fetch, autobrr
+class TorrentLeech:
+    def __init__(self, path, qb, autobrr, client):
+        self.path, self.qb, self.autobrr = path, qb, autobrr
         self.client = hashlib.sha256(client.encode()).hexdigest()
         self.lock = threading.RLock()
-        self.intake_lock = threading.RLock()
-        self.last = ""
+        self.setup_lock = threading.Lock()
         self.failure = ""
+        self.status = {}
+        self.refresh_at = 0
         with self.db() as db:
             db.executescript("""
-                CREATE TABLE IF NOT EXISTS rule (
-                    id INTEGER PRIMARY KEY CHECK(id=1), url TEXT, active INTEGER, target REAL,
-                    hours REAL, since REAL, checked REAL, note TEXT);
-                CREATE TABLE IF NOT EXISTS seen (number TEXT PRIMARY KEY);
-                CREATE TABLE IF NOT EXISTS pending (number TEXT PRIMARY KEY, deadline REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS native (
+                    id INTEGER PRIMARY KEY CHECK(id=1), client TEXT, fid INTEGER,
+                    idx INTEGER, downloader INTEGER, prefix TEXT, since INTEGER,
+                    target REAL, hours REAL, installed INTEGER);
+                CREATE TABLE IF NOT EXISTS claimed (tag TEXT PRIMARY KEY);
                 CREATE TABLE IF NOT EXISTS tasks (
                     tag TEXT PRIMARY KEY, client TEXT, hash TEXT, added INTEGER, target REAL,
                     hours REAL, number TEXT, created REAL, enabled INTEGER);
                 CREATE TABLE IF NOT EXISTS log (at REAL, name TEXT, status TEXT);
             """)
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='rule'").fetchone():
+                # Never reuse the private feed credential or reactivate an old poller on rollback.
+                db.execute("UPDATE rule SET active=0")
+                db.execute("""INSERT OR IGNORE INTO native (id,client,target,hours,installed)
+                              SELECT 1,?,target,hours,0 FROM rule""",(self.client,))
 
     @contextmanager
     def db(self):
@@ -178,59 +149,147 @@ class RSS:
         db.execute("INSERT INTO log VALUES(?,?,?)",(time.time(),name,status))
         db.execute("DELETE FROM log WHERE rowid NOT IN (SELECT rowid FROM log ORDER BY rowid DESC LIMIT 100)")
 
-    def read(self, url):
-        try:
-            return parse(self.fetch(address(url))[0])
-        except Invalid:
-            raise
-        except Exception:
-            raise Invalid("Could not read the TorrentLeech feed. Check your private RSS link.") from None
+    def current(self):
+        with self.db() as db:
+            row = db.execute("SELECT * FROM native").fetchone()
+            return dict(row) if row else {}
 
-    def verify(self, entries):
-        if not any(mark is None for _,mark,_ in entries.values()):
-            return set(), ""
-        try:
-            hits = approved_ids(self.autobrr("release?limit=100"), time.time())
-        except Exception:
-            return set(), "Could not read autobrr releases. Check the API connection."
-        if not hits:
-            return set(), "No recent freeleech confirmations. Check TorrentLeech IRC in autobrr."
-        return hits, f"Recent freeleech confirmations from autobrr: {len(hits)}."
+    def sources(self):
+        return find_indexer(self.autobrr("indexer")), network(self.autobrr("irc"))
+
+    def details(self, rule):
+        f = one(self.autobrr(f'filters/{rule["fid"]}'))
+        check_filter(f, rule)
+        return f
+
+    def configure_source(self, p):
+        idx, net = self.sources()
+        key = key_from(p["key"]) if p.get("key") else ""
+        nick = p.get("nick", "").strip()
+        if not net and not re.fullmatch("[a-zA-Z][a-zA-Z0-9_-]{1,29}",nick):
+            raise Invalid("Enter an IRC bot nickname, for example username_bot.")
+        if net and (not net.get("enabled") or not channel(net)):
+            raise Invalid("Enable TorrentLeech IRC and #tlannounces in autobrr first.")
+        if idx:
+            if not idx.get("enabled"):
+                raise Invalid("Enable the TorrentLeech IRC indexer in autobrr first.")
+            if key:
+                raise Invalid("An indexer already exists. Update its key in autobrr.")
+        else:
+            if not key:
+                raise Invalid("Enter your current TorrentLeech RSS key.")
+            self.autobrr("indexer", dict(name="TorrentLeech",identifier="torrentleech",
+                enabled=True,implementation="irc",base_url="https://www.torrentleech.org/",
+                settings={"rsskey":key}), "POST")
+            idx = find_indexer(self.autobrr("indexer"))
+            if not idx or not idx.get("enabled"):
+                raise Invalid("Check the TorrentLeech indexer in autobrr.")
+        if not net:
+            self.autobrr("irc", dict(name="TorrentLeech.org",server=SERVER,port=7021,
+                tls=True,tls_skip_verify=False,enabled=True,nick=nick,bouncer_replay=False,
+                auth={"mechanism":"NICKSERV"},channels=[dict(name=CHANNEL,enabled=True)]), "POST")
+        return idx["id"]
 
     def setup(self, p):
+        with self.setup_lock:
+            try:
+                self.save(p)
+            except HTTPError as exc:
+                if exc.code in (401,403):
+                    raise Invalid("Check the autobrr key permissions for indexers, IRC and filters.") from None
+                raise Invalid(f"autobrr returned HTTP {exc.code}. Check its indexer, IRC and filters.") from None
+            finally:
+                self.refresh_at = 0
+
+    def save(self, p):
+        enabled = p.get("enabled")
+        if type(enabled) is not bool:
+            raise Invalid("Select a filter state.")
         target,hours = limits(p)
-        active = p.get("enabled")
-        if type(active) is not bool:
-            raise Invalid("Choose whether to watch the feed.")
-        with self.intake_lock:
+        rule = self.current()
+        if rule and rule["client"] != self.client:
+            raise Invalid("qBittorrent account changed. Check the existing filter in autobrr.")
+        if not rule.get("fid"):
+            downloader = p.get("client")
+            if type(downloader) is not int or not any(
+                    c.get("id")==downloader and c.get("type")=="QBITTORRENT" and c.get("enabled")
+                    for c in items(self.autobrr("downloaders"))):
+                raise Invalid("Select an enabled qBittorrent client.")
+            if any(f.get("name","").casefold()==LABEL.casefold() for f in items(self.autobrr("filters"))):
+                raise Invalid("An unlinked TorrentLeech · Freeleech filter exists. Review it in autobrr before creating another.")
+            idx = self.configure_source(p)
+            # autobrr 1.94 POST creates the row. PUT attaches the indexer and actions.
+            created = one(self.autobrr("filters", native_filter(), "POST"))
+            fid = created.get("id")
+            if type(fid) is not int or fid < 1:
+                raise Invalid("autobrr did not confirm the new filter ID.")
             with self.db() as db:
-                rule = db.execute("SELECT * FROM rule").fetchone()
-            url = address(p["feed"]) if p.get("feed") else (rule["url"] if rule else "")
-            if not url:
-                raise Invalid("Enter a private TorrentLeech RSS link or RSS key.")
-            if rule and url == rule["url"] and not (active and not rule["active"]):
-                with self.db() as db:
-                    db.execute("UPDATE rule SET target=?,hours=?,active=?",(target,hours,active))
-                    if not active:
-                        db.execute("DELETE FROM pending")
-                        db.execute("UPDATE rule SET note=?", ("RSS paused. No releases awaiting confirmation.",))
-                        self.last = ""
-                return
-            entries = self.read(url)
-            current = time.time()
-            hits, status = self.verify(entries)
-            count = sum(m is True or (m is None and n in hits) for n,(_,m,_) in entries.items())
-            note = f"Skipped {len(entries)} existing entries. {count} confirmed freeleech."
-            if not any(m is not None for _,m,_ in entries.values()):
-                note += " No feed markers. " + status
-            elif not count:
-                note += " Only confirmed new releases qualify."
+                db.execute("INSERT OR REPLACE INTO native VALUES(1,?,?,?,?,?,?,?,?,0)",
+                           (self.client,fid,idx,downloader,"bountix-tl-"+secrets.token_hex(10)+"-",
+                            int(time.time()),target,hours))
+            rule = self.current()
+        if not rule["installed"]:
+            current = one(self.autobrr(f'filters/{rule["fid"]}'))
+            if current.get("name") != LABEL or current.get("enabled"):
+                raise Invalid("The new filter changed. Check it in autobrr.")
+            if not current.get("actions") and not current.get("indexers"):
+                body = dict(native_filter(), id=rule["fid"],indexers=[{"id":rule["idx"]}],
+                            actions=[action_for(rule["prefix"],rule["downloader"])])
+                self.autobrr(f'filters/{rule["fid"]}',body,"PUT")
+            self.details(rule)
             with self.db() as db:
-                db.execute("DELETE FROM pending")
-                db.executemany("INSERT OR IGNORE INTO seen VALUES(?)",[(n,) for n in entries])
-                db.execute("INSERT OR REPLACE INTO rule VALUES(1,?,?,?,?,?,?,?)",
-                           (url,active,target,hours,current,current,note))
-            self.last = ""
+                db.execute("UPDATE native SET installed=1")
+        self.set_enabled(rule,enabled,target,hours)
+
+    def set_enabled(self, rule, enabled, target, hours):
+        path = f'filters/{rule["fid"]}'
+        if enabled:
+            f = self.details(rule)
+            idx, net = self.sources()
+            if (not idx or idx["id"]!=rule["idx"] or not idx.get("enabled")
+                    or not net or not net.get("enabled") or not channel(net)):
+                raise Invalid("Check the TorrentLeech indexer and #tlannounces in autobrr. Retry after IRC connects.")
+            if not any(c.get("id")==rule["downloader"] and c.get("enabled") and c.get("type")=="QBITTORRENT"
+                       for c in items(self.autobrr("downloaders"))):
+                raise Invalid("The linked qBittorrent client is unavailable in autobrr.")
+        else:
+            f = one(self.autobrr(path))
+            if f.get("name") != LABEL:
+                raise Invalid("Filter name changed. Pause the filter in autobrr.")
+        if f.get("enabled") is not enabled:
+            self.autobrr(path+"/enabled",{"enabled":enabled},"PUT")
+            if one(self.autobrr(path)).get("enabled") is not enabled:
+                raise Invalid("autobrr did not confirm the filter change.")
+        with self.db() as db:
+            db.execute("UPDATE native SET target=?,hours=?",(target,hours))
+
+    def status_info(self, rule):
+        result = dict(enabled=False,live=False,hasIndexer=False,hasNetwork=False,
+                      note="Connect TorrentLeech to autobrr for live IRC announcements.")
+        try:
+            if rule.get("installed"):
+                f = self.details(rule)
+                result["enabled"] = f.get("enabled") is True
+            idx, net = self.sources()
+            result.update(hasIndexer=bool(idx),hasNetwork=bool(net))
+            if rule.get("fid") and not rule.get("installed"):
+                result["note"] = "Setup incomplete. Save again to finish connecting the filter."
+            elif rule.get("installed"):
+                if not idx or not idx.get("enabled") or idx.get("id")!=rule["idx"]:
+                    result["note"]="Check the TorrentLeech IRC indexer in autobrr."
+                elif not result["enabled"]:
+                    result["note"]="New downloads paused. Existing seeding targets still apply."
+                elif not net or not net.get("connected") or not (channel(net) or {}).get("monitoring"):
+                    result["note"]="Filter enabled. Waiting for #tlannounces. Check Settings → IRC in autobrr if this persists."
+                else:
+                    result.update(live=True,note="Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.")
+            elif rule:
+                result["note"]="RSS polling retired. Your targets are saved. Set up IRC to resume new downloads."
+        except Invalid as exc:
+            result.update(note=str(exc),problem=True)
+        except Exception:
+            result.update(note="Cannot verify autobrr. Check its connection and indexer, IRC and filter permissions.",problem=True)
+        return result
 
     def edit(self, p):
         enabled = p.get("enabled")
@@ -248,80 +307,40 @@ class RSS:
     def inspect(self, torrents, summaries):
         indexed = {t["hash"]:t for t in summaries}
         with self.db() as db:
-            rule = db.execute("SELECT * FROM rule").fetchone()
             tasks = db.execute("SELECT * FROM tasks WHERE client=?",(self.client,)).fetchall()
             logs = db.execute("SELECT * FROM log ORDER BY at DESC LIMIT 60").fetchall()
         for task in tasks:
             key = task["hash"]
             if key in indexed and self.same(task,torrents[key]):
-                indexed[key].update(filter=LABEL,source="RSS + qBittorrent tag",
+                indexed[key].update(filter=LABEL,source="qBittorrent tag",
                                     cleanup=dict(enabled=bool(task["enabled"]),tag=task["tag"],
                                                  target=task["target"],hours=task["hours"]))
-        info = dict(configured=bool(rule),enabled=bool(rule and rule["active"]),
-                    target=rule["target"] if rule else None,hours=rule["hours"] if rule else 0,
-                    checked=rule["checked"] if rule else None,
-                    note=self.last or (rule["note"] if rule else ""),error=self.failure)
         history = [dict(name=x["name"],status=x["status"],filter=LABEL,tracker="TorrentLeech",
                         time=datetime.fromtimestamp(x["at"],timezone.utc).isoformat()) for x in logs]
+
+        rule = self.current()
+        if self.refresh_at <= time.monotonic():
+            self.status = self.status_info(rule)
+            self.refresh_at = time.monotonic()+8
+        info = dict(self.status,configured=bool(rule.get("installed")),fid=rule.get("fid"),
+                    target=rule.get("target"),hours=rule.get("hours",0),error=self.failure)
         return info,history
 
-    def intake(self):
-        with self.intake_lock:
-            with self.db() as db:
-                rule = db.execute("SELECT * FROM rule").fetchone()
-            now = time.time()
-            if not rule or not rule["active"] or now - rule["checked"] < POLL_SECONDS:
-                return
-            with self.db() as db:
-                db.execute("UPDATE rule SET checked=?",(now,))
-            entries = self.read(rule["url"])
-            hits, status = self.verify(entries)
-            sent = errors = 0
-            with self.db() as db:
-                skipped = db.execute("DELETE FROM pending WHERE deadline < ?", (now,)).rowcount
-                pending = {row["number"] for row in db.execute("SELECT number FROM pending")}
-                new = {n for n in entries if not db.execute(
-                    "SELECT 1 FROM seen WHERE number=?",(n,)).fetchone()}
-            for n,(url,marked,issued) in reversed(entries.items()):
-                if n not in new and n not in pending:
+    def adopt(self, rule, by_tag):
+        # The filter expands TorrentID in its tag. Each tag binds once, even across restarts.
+        pattern = re.compile(re.escape(rule["prefix"])+r"([0-9]{1,20})")
+        with self.db() as db:
+            for tag, matches in by_tag.items():
+                match = pattern.fullmatch(tag)
+                if not match or len(matches) != 1:
                     continue
-                # Only retry missing evidence. Never store signed links or replay an add.
-                with self.db() as db:
-                    db.execute("INSERT OR IGNORE INTO seen VALUES(?)",(n,))
-                    if (issued is not None and (issued < rule["since"] or issued > now + 300)
-                            or marked is False):
-                        db.execute("DELETE FROM pending WHERE number=?", (n,))
-                        skipped += 1
-                        continue
-                    if marked is None and n not in hits:
-                        db.execute("INSERT OR IGNORE INTO pending VALUES(?,?)", (n, now+CONFIRM_SECONDS))
-                        continue
-                    db.execute("DELETE FROM pending WHERE number=?", (n,))
-                tag = "bountix-tl-" + secrets.token_hex(12)
-                try:
-                    raw,_ = self.fetch(url)
-                    if not 0 < len(raw) <= 8388608 or not raw.startswith(b"d") or not raw.endswith(b"e"):
-                        raise Invalid("Invalid torrent.")
-                    with self.db() as db:
-                        db.execute("INSERT INTO tasks VALUES(?,?,NULL,NULL,?,?,?,?,1)",
-                                   (tag,self.client,rule["target"],rule["hours"],n,time.time()))
-                    self.qb.call("torrents/add",{"tags":tag, "ratioLimit":"-1",
-                                  "seedingTimeLimit":"-1","inactiveSeedingTimeLimit":"-1"},file=raw)
-                    sent += 1
-                except Exception:
-                    errors += 1
-                    with self.db() as db:
-                        self.log(db,"Submission failed · #"+n,"Error")
-            with self.db() as db:
-                waiting = db.execute("SELECT COUNT(*) FROM pending").fetchone()[0]
-                note = (f"{len(entries)} in feed · {len(new)} new · {waiting} awaiting confirmation · "
-                        f"{sent} submitted · {skipped} skipped · {errors} failed.")
-                if not any(m is not None for _,m,_ in entries.values()):
-                    note += " No feed markers."
-                if status:
-                    note += " " + status
-                db.execute("UPDATE rule SET note=?",(note,))
-            self.last = ""
+                t = matches[0]
+                if (not ID.fullmatch(t["hash"]) or t.get("added_on",0) < rule["since"]
+                        or sum(s.strip().startswith("bountix-tl-") for s in t["tags"].split(","))!=1):
+                    continue
+                if db.execute("INSERT OR IGNORE INTO claimed VALUES(?)",(tag,)).rowcount:
+                    db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,1)",
+                        (tag,self.client,t["hash"],t["added_on"],rule["target"],rule["hours"],match[1],time.time()))
 
     @staticmethod
     def same(row,t):
@@ -332,7 +351,9 @@ class RSS:
         with self.lock:
             with self.db() as db:
                 tasks = db.execute("SELECT * FROM tasks WHERE client=?",(self.client,)).fetchall()
-            if not tasks:
+            rule = self.current()
+            linked = rule.get("installed") and rule["client"] == self.client
+            if not tasks and not linked:
                 self.failure=""
                 return
             rows = self.qb.call("torrents/info")
@@ -342,6 +363,8 @@ class RSS:
                 for s in (t.get("tags") or "").split(","):
                     if s.strip().startswith("bountix-tl-"):
                         by_tag.setdefault(s.strip(),[]).append(t)
+            if linked:
+                self.adopt(rule,by_tag)
             for row in tasks:
                 tag = row["tag"]
                 if not row["hash"]:
@@ -380,29 +403,9 @@ class RSS:
             self.failure = ""
 
     def run(self):
-        threading.Thread(target=self.watch,daemon=True).start()
         while True:
             try:
                 self.cleanup()
             except Exception:
                 self.failure = "Cleanup check failed. Check qBittorrent access."
             time.sleep(60)
-
-    def next_poll_delay(self):
-        # Schedule from the last feed check, including after a restart or slow fetch.
-        with self.db() as db:
-            rule = db.execute("SELECT checked FROM rule WHERE active=1").fetchone()
-        if not rule:
-            return POLL_SECONDS
-        remaining = rule["checked"] + POLL_SECONDS - time.time()
-        return max(1, min(POLL_SECONDS, remaining))
-
-    def watch(self):
-        while True:
-            delay = POLL_SECONDS
-            try:
-                self.intake()
-                delay = self.next_poll_delay()
-            except Exception:
-                self.last = "RSS check failed. Verify your feed. Retrying on the next poll."
-            time.sleep(delay)

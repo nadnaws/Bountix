@@ -23,7 +23,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 ROOT = Path(__file__).resolve().parent
 CONFIG = Path(os.environ.get("BOUNTIX_CONFIG", "/etc/bountix/config.json"))
 sys.path.insert(0,str(ROOT))
-from torrentleech import RSS, Invalid
+from torrentleech import TorrentLeech, Invalid
 
 rss = None
 cfg = {}
@@ -51,10 +51,11 @@ def fetch(url, method="GET", data=None, headers=None):
 
 
 def autobrr(path, payload=None, method="GET"):
-    headers = {"X-API-Token": cfg["token"], "Content-Type": "application/json"}
+    token = cfg.get("tracker_token") if path in ("irc","indexer") else None
+    headers = {"X-API-Token": token or cfg["token"], "Content-Type": "application/json"}
     raw, _ = fetch(cfg["auto"] + "/api/" + path, method,
                    json.dumps(payload).encode() if payload is not None else None, headers)
-    return json.loads(raw) if raw.strip() and method == "GET" else None
+    return json.loads(raw) if raw.strip() and (method == "GET" or (path == "filters" and method == "POST")) else None
 
 
 class Qbit:
@@ -255,6 +256,7 @@ def state():
     info = {}
     if rss:
         info, logs = rss.inspect(torrents,summaries)
+        rules = [r for r in rules if r["id"] != info.get("fid")]
         recent = sorted(recent + logs, key=lambda r:r.get("time") or "",reverse=True)
         if info["error"]:
             errors.append(info["error"])
@@ -268,7 +270,7 @@ def state():
 
 
 def change(op, p):
-    if op == "rss":
+    if op == "torrentleech":
         rss.setup(p)
     elif op == "cleanup":
         rss.edit(p)
@@ -291,6 +293,8 @@ def change(op, p):
     elif op == "toggle":
         if type(p["id"]) is not int or p["id"] <= 0 or type(p["enabled"]) is not bool:
             raise BadInput("Invalid toggle.")
+        if rss and rss.current().get("fid") == p["id"]:
+            raise BadInput("Use the TorrentLeech rule to change this filter.")
         autobrr(f'filters/{p["id"]}/enabled', {"enabled": p["enabled"]}, "PUT")
     elif op == "new":
         name, pattern = p["name"].strip(), p["match"].strip()
@@ -418,7 +422,7 @@ if __name__ == "__main__":
     cfg.update(json.loads(CONFIG.read_text()))
     print("Bountix listening on loopback, port 8787", flush=True)
     server = ThreadingHTTPServer(("127.0.0.1", 8787), Handler)
-    rss = RSS(Path(os.environ.get("STATE_DIRECTORY","/var/lib/bountix")) / "rss.sqlite3",
-              qb, fetch, autobrr, cfg["qb"]+"|"+cfg["user"])
+    rss = TorrentLeech(Path(os.environ.get("STATE_DIRECTORY","/var/lib/bountix")) / "rss.sqlite3",
+              qb, autobrr, cfg["qb"]+"|"+cfg["user"])
     threading.Thread(target=rss.run, daemon=True).start()
     server.serve_forever()
