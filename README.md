@@ -2,51 +2,38 @@
 
 Manage qBittorrent transfers, autobrr filters and TorrentLeech freeleech rules from one lightweight dashboard. Bountix runs as a systemd service and uses Python's standard library. It needs no Docker or Node.js runtime.
 
-## Install on a fresh Ubuntu server
+## Install from Termius
 
-Use **Ubuntu 24.04 LTS, x86-64**, with sudo access, Git and Python 3. The Ubuntu Universe repository must be enabled. Run this line in an interactive SSH session on the server.
+Connect to a **fresh Ubuntu 24.04 LTS x86-64 server** as root or a sudo user. Paste this in the server terminal.
 
 ```bash
-git clone --depth 1 https://github.com/nadnaws/Bountix.git && sudo bash Bountix/install.sh --fresh
+curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash
 ```
 
-If Git is missing, run `sudo apt-get update && sudo apt-get install -y git ca-certificates` first. To review the installer before running it, split the command at `&&` and inspect `install.sh` and `fresh.sh` in the new directory.
+1. Read the qBittorrent notice and type **y** to install.
+2. Enter **your server’s public IPv4 address** or a domain already pointing to it. Confirm public HTTPS. For private access instead, leave the address blank.
+3. Pick a Bountix password of at least 12 characters and confirm it. Open the link printed at the end.
 
-This installs qBittorrent, autobrr and Bountix. Setup pauses while you set a permanent qBittorrent password and create an autobrr account and API key. Keep that terminal open.
+**Public HTTPS** needs inbound TCP ports 80 and 443 available on a fresh web server. Bountix sets up nginx and Let's Encrypt via Certbot. Keep both ports reachable for renewals. No domain, SSH tunnel or second terminal is required when using a public IPv4 address. Only the dashboard is published. The installer leaves firewall rules unchanged.
 
-| Service | Local address | systemd unit |
-| --- | --- | --- |
-| Bountix | http://127.0.0.1:8787 | `bountix` |
-| qBittorrent | http://127.0.0.1:8080 | `bountix-qb` |
-| autobrr | http://127.0.0.1:7474 | `bountix-auto` |
+**Private mode** needs one local forward in Termius. Choose your SSH host, set the local bind address and destination to `127.0.0.1`, and use port `8787` for both. Start the forward and open [Bountix locally](http://127.0.0.1:8787).
 
-### Already running qBittorrent and autobrr?
+Setup installs qBittorrent and autobrr, creates their logins, connects the download client and checks both APIs. You only need your dashboard password. Add your private feed later under **Automation → TorrentLeech → Set up**.
 
-Install the dashboard alone. The client services and their data stay in place.
+<details>
+<summary>Requirements, recovery and existing installations</summary>
+
+Use an interactive shell with curl, systemd, standard Ubuntu repositories including Universe, and snap support for public HTTPS. Quick setup downloads and runs the current public branch as root. Review [setup.sh](setup.sh), [install.sh](install.sh), [fresh.sh](fresh.sh), [provision.py](provision.py) and [https.sh](https.sh) first if needed.
+
+If interrupted, run the same line again. A completed installation shows status. On certificate failure, verify DNS and inbound port 80 before retrying. Keep setup output private.
+
+If you already manage qBittorrent and autobrr, use the dashboard-only installer with Git and Python 3.11+ installed. This path needs your existing service addresses and credentials, an autobrr API token and the dashboard origin. Configure your own proxy or SSH forward.
 
 ```bash
 git clone --depth 1 https://github.com/nadnaws/Bountix.git && sudo bash Bountix/install.sh
 ```
 
-If you already cloned this repo, skip the clone and run `sudo bash Bountix/install.sh` from its parent directory.
-
-### Finish setup
-
-The fresh option installs qbittorrent-nox from Ubuntu and retrieves the latest stable autobrr Linux x86-64 archive from its official GitHub release. It checks the GitHub asset digest before extracting the binaries. It creates two unprivileged service users and the bountix-qb and bountix-auto systemd units. Downloads are under /var/lib/bountix-qb/Downloads by default. The script stops if it detects an existing installation. Use the dashboard-only command to resume setup when both services are already running.
-
-For a remote VPS, open an SSH tunnel from your computer in another terminal, replacing user@server with your SSH login. Keep the tunnel open while using the dashboard. Do not open Web UI ports on the public firewall.
-
-```sh
-ssh -N -L 8787:127.0.0.1:8787 -L 8080:127.0.0.1:8080 -L 7474:127.0.0.1:7474 user@server
-```
-
-1. Open http://127.0.0.1:8080 as **admin** and set a permanent qBittorrent password. Retrieve the temporary password privately using the command printed by the installer. Keep local authentication enabled.
-2. Visit http://127.0.0.1:7474 and create your autobrr account and API key. Bountix reads filters, release history and download clients. It needs permission to create and toggle filters. Writing download clients is only needed for optional registration. Keep API keys private.
-3. Return to setup. Enter the credentials at the hidden prompts. The installer tests both services. It offers to register qBittorrent in autobrr if no enabled qBittorrent client exists. Only agree when the qBittorrent address is reachable from autobrr. Use the default addresses with the tunnel above.
-4. Sign in at http://127.0.0.1:8787 with your separate Bountix password. The origin must match exactly, including the hostname and port. Open Settings to reach either native app.
-5. In autobrr, configure your authorized indexers and their IRC or RSS sources. Check the download client's connection test. In Bountix, create a filter using a specific release name pattern. It starts disabled, applies across configured indexers, and adds a unique tag through its qBittorrent action. Check the rule, action, tag and destination in autobrr before switching it on. Use autobrr for advanced rules, edits or deletion.
-
-For existing remote apps, use HTTPS endpoints without a reverse-proxy subpath for qBittorrent. The local storage path should be a readable path on the same filesystem as the downloads. Choose a dash to show only free space if the files are remote. The dashboard service cannot see home directories.
+</details>
 
 ## Try the demo
 
@@ -77,35 +64,18 @@ The private feed URL, rule, seen IDs, local tasks, and last 100 events are store
 
 ## Administration
 
-The dashboard listens on 127.0.0.1:8787. Keep it behind the SSH tunnel or a trusted HTTPS reverse proxy. For a Caddy deployment, set the dashboard origin in setup to your exact HTTPS origin and use a site block such as the following in your existing Caddy configuration.
+| Quick install command | Purpose |
+| --- | --- |
+| `sudo bountix` | Show the dashboard URL and service status |
+| `sudo bountix restart` | Restart the dashboard |
+| `sudo bountix credentials` | Reveal both native app passwords in a private terminal |
+| `sudo journalctl -u bountix -n 40` | Diagnose a startup issue |
 
-```caddyfile
-seed.example.org {
-    reverse_proxy 127.0.0.1:8787
-}
-```
+The local ports are 8787 for Bountix, 8080 for qBittorrent and 7474 for autobrr. To use a native interface, add a Termius local forward for its port and open that address on 127.0.0.1. Keep these ports off the public firewall.
 
-Setup does not change DNS, firewall rules, TLS, or Caddy. The root-only file /etc/bountix/config.json contains the qBittorrent password and autobrr token, plus a salted dashboard password verifier. The dashboard receives it through systemd credentials. Never share it. Rerun the dashboard-only installation to rotate settings or change the password. Sessions expire after 12 hours or a restart.
+Fresh installs use the Ubuntu qBittorrent package and [autobrr v1.94.0](https://github.com/autobrr/autobrr/releases/tag/v1.94.0). Bountix checks the release asset against GitHub’s SHA-256 digest. The dashboard key can read download clients and releases and edit filters. The native account password stays out of the dashboard service. Protect the root-only files under `/etc/bountix`, including credentials in `setup.json` and `config.json`. Dashboard sessions expire after 12 hours or a restart.
 
-```sh
-sudo systemctl status bountix
-sudo journalctl -u bountix -n 40
-sudo systemctl restart bountix
-```
-
-Disable the dashboard with `sudo systemctl disable --now bountix`. This leaves both clients and downloads running. Fresh installations manage those services separately via bountix-qb and bountix-auto.
-
-## Check or update the dashboard
-
-Run these from the checkout. The first two commands only update and test the source. The final command installs the dashboard and asks for service credentials again.
-
-```bash
-git pull --ff-only
-bash install.sh --check
-sudo bash install.sh
-```
-
-Keep your SSH tunnel open and verify that Bountix shows both services as connected. If the dashboard fails to start, inspect `sudo journalctl -u bountix -n 50 --no-pager`. On fresh installs, check `sudo systemctl status bountix-qb bountix-auto` as well. Keep logs private because first-run credentials may appear there.
+Stopping `bountix` leaves `bountix-qb` and `bountix-auto` running. To update just the dashboard from a Git checkout, run `git pull --ff-only`, then `bash install.sh --check` and `sudo bash install.sh`. This advanced path prompts for service credentials and a new dashboard password. Keep the exact HTTPS origin if using the managed proxy.
 
 ## Verification and limits
 

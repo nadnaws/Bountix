@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( EUID )); then exec sudo /usr/local/bin/bountix "$@"; fi
+case "${1:-status}" in
+    status)
+        /usr/bin/python3 -I -c 'import json; print("Dashboard ",json.load(open("/etc/bountix/config.json"))["origin"])'
+        for unit in bountix bountix-qb bountix-auto; do
+            printf '%-16s' "$unit"
+            systemctl is-active "$unit" || true
+        done ;;
+    credentials) /usr/bin/python3 -I -B /opt/bountix/provision.py credentials ;;
+    restart) systemctl restart bountix ;;
+    *) echo 'Usage: bountix [status|credentials|restart]'; exit 1 ;;
+esac
