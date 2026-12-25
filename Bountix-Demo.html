@@ -169,6 +169,7 @@ dialog{width:100%;max-height:94dvh;height:auto;margin:auto 0 0;border-radius:18p
 .review{max-height:30vh;overflow:auto;font-size:13px}.review p{padding:7px 0;border-bottom:1px solid var(--line)}
 .capacity{display:flex;height:17px;border-radius:4px;overflow:hidden;background:var(--weak);margin:22px 0 14px}.capacity i{display:block;border-right:2px solid var(--surface)}
 .legend{font-size:12px;color:var(--muted);gap:9px 20px}.legend b{font:12px var(--mono);color:var(--ink);margin-left:4px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.tlScope:has(option[value="freeleech"]:checked)+#scopeHelp{display:none}
 .feed .warn{margin-top:16px}.feed .num{margin-top:6px}
 .path{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .path button:first-child{padding-inline:0;justify-content:start;text-align:left;font-size:16px;white-space:nowrap}
@@ -352,8 +353,8 @@ function sample(){
  ['Spring • Open Movie • 4K','Blender Studio',1,9.8,1,0,0,6.79],
  ['LibreOffice • Offline packages.zip','Document Foundation',0,1.13,.46,0,0,.42,true]];
  const torrents=rows.map(([name,tracker,f,size,progress,d,u,ratio,paused],i)=>({hash:String(i+1),name,tracker,filter:filters[f-1]?.name||'',source:f?'Tag':'',size:size*G,progress,down:d*M,up:u*M,ratio,state:paused?'Paused':progress===1?'Seeding':'Downloading',added:Date.now()/1000-150-i*19040,uploaded:size*G*progress*ratio,downloaded:size*G*progress,seed:i*15420}));
- const rss={configured:true,enabled:true,target:2,hours:0,live:true,hasIndexer:true,hasNetwork:true,note:'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.'};
- for(const i of [0,4])Object.assign(torrents[i],{filter:'TorrentLeech · Freeleech',source:'autobrr · qBittorrent tag',tracker:'TorrentLeech',cleanup:{enabled:true,target:i?3:2,hours:0,tag:'demo'+i}});
+ const rss={scope:"freeleech",configured:true,enabled:true,target:2,hours:0,live:true,hasIndexer:true,hasNetwork:true,note:'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.'};
+ for(const i of [0,4])Object.assign(torrents[i],{filter:'TorrentLeech · Managed',source:'autobrr · qBittorrent tag',tracker:'TorrentLeech',cleanup:{enabled:true,target:i?3:2,hours:0,tag:'demo'+i}});
  const releases=torrents.filter(t=>t.filter).map((t,i)=>({name:t.name,filter:t.filter,tracker:t.tracker,status:'Approved',time:new Date(t.added*1000).toISOString()}));
  releases.splice(2,0,{name:'Blender • Source assets.zip',filter:'Blender projects',tracker:'Blender Studio',time:new Date(Date.now()-22110000).toISOString(),status:'Rejected'});
  return {torrents,filters,releases,rss,clients:[{id:1,name:'qBittorrent'}],free:688*G,total:2048*G,uploaded:8.76*1024*G,downloaded:2.56*1024*G,errors:[],links:{},qb:true,auto:true};
@@ -540,7 +541,7 @@ function transferRow(t){
  const auto=t.cleanup?.enabled;
  const rowAction=selecting?'pickRow':'torrent';
  return `<div class="grid torrentRow entry" data-act="${rowAction}" data-id="${id}">
- <div class="flex">${selecting?`<input type="checkbox" class="check" data-act="pickRow" data-id="${id}" aria-label="Select ${name}" ${chosen.has(t.hash)?'checked':''}>`:''}${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="${rowAction}" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Freeleech':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
+ <div class="flex">${selecting?`<input type="checkbox" class="check" data-act="pickRow" data-id="${id}" aria-label="Select ${name}" ${chosen.has(t.hash)?'checked':''}>`:''}${fileArt(t)}<div class="copy"><button class="name" title="${name}" data-act="${rowAction}" data-id="${id}">${name}</button><div class="sub">${esc(t.tracker||'No tracker')}${t.filter?icon(t.cleanup?'rss':'auto')+esc(t.cleanup?'Managed':t.filter)+(t.source==='Inferred'?' (inferred)':''):''}</div></div></div>
  ${state(t)}<div class="cell sizeCell">${bytes(t.size)}</div>
  ${['down','up'].map(k=>'<div class="cell '+(k==='down'?'downloadCell ':'uploadCell ')+(t[k]?k:'zero')+'">'+(t[k]?bytes(t[k],true):'—')+'</div>').join('')}
  <div class="cell ratioCell">${ratio(t.ratio)}${auto?'<div class="target">of '+ratio(t.cleanup.target)+'</div>':''}</div>
@@ -598,7 +599,7 @@ function rssPanel(){
  const state=r.held?'Storage guard':r.problem?'Check autobrr':r.live?'IRC connected':r.enabled?'Waiting for IRC':r.configured?'Paused':'Set up IRC';
  const signal='<svg class="broadcast" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="24" cy="21" r="3" fill="currentColor"/><path d="M17 14a10 10 0 0 0 0 14m14 0a10 10 0 0 0 0-14M11 8a18 18 0 0 0 0 26m26 0a18 18 0 0 0 0-26M24 24v16m-6 0h12"/></svg>';
  replaceIfChanged('#rss',view!=='Automation'?'':`<div class="feed"><div class="rssTop"><div class="flex">${signal}<div class="rssTitle"><h2>TorrentLeech</h2><div class="run ${r.live?'':'off'}">${r.live?'<i class="led"></i>':''}${state}</div></div></div><button data-act="rss" class="${r.configured?'edit':'primary'}">${r.configured?'Edit rule':'Set up'}${icon('next')}</button></div>
- <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>Freeleech only</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>${r.deleteFiles?'Torrent and files':'Torrent only, keep files'}</b></div></div>
+ <div class="steps"><div class="stage"><span class="micro">01 / autobrr</span><b>${r.scope==='all'?'All new torrents':'Freeleech only'}</b></div><div class="stage"><span class="micro">02 / Seed to</span><b>${r.target?describe(r):'Your target ratio'}</b></div><div class="stage"><span class="micro">03 / Remove</span><b>${r.deleteFiles?'Torrent and files':'Torrent only, keep files'}</b></div></div>
  <div class="rail"><p class="help">${esc(r.note||'Connect autobrr to receive live announcements.')}</p>${r.configured||count?'<button class="down" data-act="managed">'+count+' managed '+icon('arrowUp')+'</button>':''}</div></div>`)
 }
 function modal(title,body,submit){
@@ -623,7 +624,7 @@ function simulate(op,p){
  if(op==='pause'){t.prev=[t.down,t.up];t.up=t.down=0;t.state='Paused'}
  if(op==='resume'){t.state=t.progress===1?'Seeding':'Downloading';[t.down,t.up]=t.prev||[0,0]}
  if(op==='remove'){if(previewFiles){if(p.deleteFiles)previewFiles=previewFiles.filter(f=>f.path!=='Transfers/'+t.name);else for(const f of previewFiles)if(f.path==='Transfers/'+t.name)f.state='Leftovers'}if(p.deleteFiles)data.free=Math.min(data.total,data.free+t.size*t.progress);data.torrents=data.torrents.filter(r=>r!==t);if(t.cleanup)data.releases.unshift({name:t.name,filter:t.filter,tracker:t.tracker,time:new Date().toISOString(),status:'Removed'})}
- if(op==='torrentleech'){data.rss={...data.rss,...p,configured:true,live:p.enabled,note:p.enabled?'Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.':'Downloads paused. Existing seeding targets still apply.'}}
+ if(op==='torrentleech'){data.rss={...data.rss,...p,configured:true,live:p.enabled,held:false,note:p.enabled?(p.scope==='all'?'All matching new releases go to qBittorrent. Regular downloads can count against your ratio.':'autobrr sends new freeleech releases directly to qBittorrent.'):'Downloads paused. Existing seeding targets still apply.'}}
  if(op==='cleanup')t.cleanup={...t.cleanup,...p};
  if(op==='toggle')f.enabled=p.enabled;
  if(op==='new')data.filters.unshift({...p,id:Date.now(),enabled:false});
@@ -652,17 +653,22 @@ function editRule(){
  ${setup&&!r.hasNetwork?'<label>IRC bot nickname<input name="nick" required minlength="2" maxlength="30" autocomplete="off" placeholder="username_bot"></label>':''}
  ${setup&&r.hasIndexer?'<p class="help">Using your existing TorrentLeech IRC indexer. Manage its key in autobrr.</p>':''}
  ${setup?`<label>Download client<select name="client" required>${data.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')||'<option value="">Connect qBittorrent in autobrr first</option>'}</select></label>`:''}
- <label>New freeleech announcements<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled||r.held?'selected':''}>Add automatically</option></select></label>
- <h3>Smart freeleech</h3>
+ <label class="tlScope">TorrentLeech releases<select name="scope" aria-describedby="scopeHelp">
+ <option value="freeleech">Freeleech only</option>
+ <option value="all" ${r.scope==='all'?'selected':''}>All new torrents</option>
+ </select></label>
+ <p class="warn" id="scopeHelp">Regular downloads can count against your tracker ratio. Set limits below to control disk usage.</p>
+ <label>New matches<select name="enabled"><option value="0">Pause new downloads</option><option value="1" ${r.enabled||r.held?'selected':''}>Add automatically</option></select></label>
+ <h3>Download limits</h3>
  <div class="thresholds">${['min','max'].map(k=>`<label>${k==='min'?'Minimum':'Maximum'} · MB<input type="number" min="0" max="100000000" name="${k}MB" value="${smart[k+'MB']||''}" placeholder="Any size"></label>`).join('')}</div>
  <label>Categories<input name="categories" placeholder="All categories" value="${esc(smart.categories||'')}" maxlength="300"></label>
  <label>Daily download limit<input name="daily" type="number" min="0" max="10000" value="${smart.daily||''}" placeholder="Unlimited"></label>
- <p class="help">Use tracker category names separated by commas, such as Movies*, TV*. Leave limits blank for unrestricted freeleech matches.</p>
+ <p class="help">Use tracker category names separated by commas, such as Movies*, TV*. These limits apply to either release option. Leave a field blank for no limit.</p>
  <h3>Automatic cleanup</h3>${targetFields(r)}${eraseChoice(r)}
  <p class="help">autobrr watches #tlannounces and sends matches directly to qBittorrent. Disable duplicate TorrentLeech download rules first.</p>
  <p class="help">Changes apply to new transfers. Pausing the rule leaves existing cleanup active.</p>
  <button class="primary">${r.configured?'Save rule':'Connect autobrr'}</button>`,async fd=>{
- const p={smart:{minMB:+fd.get('minMB')||0,maxMB:+fd.get('maxMB')||0,daily:+fd.get('daily')||0,categories:(fd.get('categories')||'').trim()},deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
+ const p={scope:fd.get('scope')==='all'?'all':'freeleech',smart:{minMB:+fd.get('minMB')||0,maxMB:+fd.get('maxMB')||0,daily:+fd.get('daily')||0,categories:(fd.get('categories')||'').trim()},deleteFiles:!!fd.get('erase'),enabled:fd.get('enabled')==='1',target:+fd.get('target'),hours:+fd.get('hours')};
  if(setup)Object.assign(p,{client:+fd.get('client'),key:(fd.get('key')||'').trim(),nick:(fd.get('nick')||'').trim()});
  await mutate('torrentleech',p,'TorrentLeech rule saved')
  })
@@ -953,7 +959,7 @@ function act(action,id){
  dialog.close();act('page','Activity');msg(c.deleteFiles?'Demo · Torrent and files removed.':'Demo · Target reached. Torrent removed, files kept.')}break;
  case 'rss':editRule();break;
  case 'cleanup':if(t?.cleanup)editLimit(t);break;
- case 'managed':setSelection(false);tracker='';view='Transfers';tab='All';query='TorrentLeech · Freeleech';renderPage();window.scrollTo(0,0);break;
+ case 'managed':setSelection(false);tracker='';view='Transfers';tab='All';query='TorrentLeech · Managed';renderPage();window.scrollTo(0,0);break;
  case 'torrent':if(t)modal(t.name,state(t)+pairs([['Tracker',t.tracker||'—'],['Filter',t.filter||'No link'],...(t.source?[['Link method',t.source]]:[]),['Size',bytes(t.size)],['Received',bytes(t.downloaded)],['Uploaded',bytes(t.uploaded)],['Ratio',ratio(t.ratio)],['Seeding time',age(t.seed)],['Added',date(new Date(t.added*1000).toISOString())]])+`<button class="edit between" data-act="speed" data-id="${esc(id)}">Speed limits<span>${icon('gauge')}</span></button><button class="edit between" data-act="uploadCheck" data-id="${esc(id)}">Upload check<span>${icon('arrowUp')}</span></button>`+(t.cleanup?'<button type="button" class="edit between" data-act="cleanup" data-id="'+esc(t.hash)+'"><span>'+(t.cleanup.enabled?describe(t.cleanup):'Keep seeding')+'</span><span class="down">Edit target</span></button>':'')+`<div class="links"><button class="primary" data-act="${t.state==='Paused'?'resume':'pause'}" data-id="${esc(id)}">${t.state==='Paused'?'Resume':'Pause'}</button><button class="danger" data-act="ask" data-id="${esc(id)}">Remove</button></div>`+(demo&&t.cleanup?.enabled?'<button class="down" data-act="demoGoal" data-id="'+esc(id)+'">Simulate target reached</button>':''));break;
  case 'ask':if(t)askRemove(t);break;
  case 'pause':case 'resume':if(t)mutate(action,{hash:id},action==='pause'?'Pause requested':'Resume requested');break;

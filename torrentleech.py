@@ -11,7 +11,8 @@ import threading
 import time
 from urllib.error import HTTPError
 
-LABEL = "TorrentLeech · Freeleech"
+FILTER_NAMES = {"freeleech": "TorrentLeech · Freeleech", "all": "TorrentLeech · All new torrents"}
+MANAGED = "TorrentLeech · Managed"
 SERVER = "irc.torrentleech.org"
 CHANNEL = "#tlannounces"
 MACRO = "{{.TorrentID}}"
@@ -98,7 +99,7 @@ def native_filter():
     fields = ("origins except_origins bonus resolutions codecs sources containers match_hdr "
               "except_hdr match_other except_other match_release_types formats quality media "
               "match_language except_language").split()
-    return dict(name=LABEL,enabled=False,freeleech=True,announce_types=["NEW"],
+    return dict(name=FILTER_NAMES["freeleech"],enabled=False,freeleech=True,announce_types=["NEW"],
                 **{field:[] for field in fields})
 
 
@@ -109,7 +110,10 @@ def action_for(prefix, client):
 
 def check_filter(f, rule):
     idx, actions = f.get("indexers") or [], f.get("actions") or []
-    if (f.get("id") != rule["fid"] or f.get("name") != LABEL or f.get("freeleech") is not True
+    scope = rule.get("scope", "freeleech")
+    # autobrr 1.94 omits false on readback. A freeleech-only rule still requires explicit True.
+    if (f.get("id") != rule["fid"] or f.get("name") != FILTER_NAMES[scope]
+            or f.get("freeleech", False) is not (scope == "freeleech")
             or f.get("freeleech_percent") or f.get("announce_types") != ["NEW"]
             or len(idx) != 1 or idx[0].get("id") != rule["idx"]
             or idx[0].get("identifier") != "torrentleech"
@@ -117,7 +121,7 @@ def check_filter(f, rule):
             or actions[0].get("enabled") is not True or actions[0].get("reannounce_delete")
             or actions[0].get("client_id") != rule["downloader"]
             or actions[0].get("tags") != rule["prefix"]+MACRO):
-        raise Invalid("Check the TorrentLeech filter in autobrr. Expected freeleech only, one IRC indexer and one tagged qBittorrent action.")
+        raise Invalid("Check the TorrentLeech filter in autobrr. Verify its download scope, IRC indexer and tagged qBittorrent action.")
 
 
 def ready(t, target, hours):
@@ -235,7 +239,7 @@ class TorrentLeech:
     def current(self):
         with self.db() as db:
             row = db.execute("SELECT * FROM native").fetchone()
-            return dict(row) if row else {}
+            return dict(row, scope=self.options().get("scope", "freeleech")) if row else {}
 
     def sources(self):
         return find_indexer(self.autobrr("indexer")), network(self.autobrr("irc"))
@@ -290,9 +294,12 @@ class TorrentLeech:
             raise Invalid("Select a filter state.")
         target,hours = limits(p)
         prefs = self.options()
+        scope = p.get("scope", prefs.get("scope", "freeleech"))
+        if not isinstance(scope, str) or scope not in FILTER_NAMES:
+            raise Invalid("Choose Freeleech only or All new torrents.")
         settings = p.get("smart",prefs.get("smart",{}))
         if not isinstance(settings,dict):
-            raise Invalid("Check the freeleech options.")
+            raise Invalid("Check the download limits.")
         fields = smart(settings)
         erase = deletion(p) if "deleteFiles" in p else prefs.get("deleteFiles",False)
         rule = self.current()
@@ -304,8 +311,9 @@ class TorrentLeech:
                     c.get("id")==downloader and c.get("type")=="QBITTORRENT" and c.get("enabled")
                     for c in items(self.autobrr("downloaders"))):
                 raise Invalid("Select an enabled qBittorrent client.")
-            if any(f.get("name","").casefold()==LABEL.casefold() for f in items(self.autobrr("filters"))):
-                raise Invalid("An unlinked TorrentLeech · Freeleech filter exists. Review it in autobrr before creating another.")
+            names = {v.casefold() for v in FILTER_NAMES.values()}
+            if any(f.get("name","").casefold() in names for f in items(self.autobrr("filters"))):
+                raise Invalid("An unlinked TorrentLeech filter exists. Review it in autobrr before creating another.")
             idx = self.configure_source(p)
             # autobrr 1.94 POST creates the row. PUT attaches the indexer and actions.
             created = one(self.autobrr("filters", native_filter(), "POST"))
@@ -319,7 +327,7 @@ class TorrentLeech:
             rule = self.current()
         if not rule["installed"]:
             current = one(self.autobrr(f'filters/{rule["fid"]}'))
-            if current.get("name") != LABEL or current.get("enabled"):
+            if current.get("name") != FILTER_NAMES["freeleech"] or current.get("enabled"):
                 raise Invalid("The new filter changed. Check it in autobrr.")
             if not current.get("actions") and not current.get("indexers"):
                 body = dict(native_filter(), **fields, id=rule["fid"],indexers=[{"id":rule["idx"]}],
@@ -328,19 +336,36 @@ class TorrentLeech:
             self.details(rule)
             with self.db() as db:
                 db.execute("UPDATE native SET installed=1")
-        # Preserve the action ID, release tag and any unrelated native filter settings.
-        f = self.details(rule)
+        # Reuse the original filter, action IDs and release tag. Never broaden a live rule.
+        path = f'filters/{rule["fid"]}'
+        f = one(self.autobrr(path))
+        requested = dict(rule, scope=scope)
+        try:
+            check_filter(f, rule)
+        except Invalid:
+            # A previous PUT may have succeeded before we could record its readback.
+            if f.get("enabled") is not False or scope == rule["scope"]:
+                raise
+            check_filter(f, requested)
+
         def matches(f):
             return all((f.get(k) or "")==(v or "") for k,v in fields.items()
                        if not k.startswith("max_downloads_") or fields["max_downloads"])
-        if "smart" in p and not matches(f):
+
+        if scope != rule["scope"] or ("smart" in p and not matches(f)):
             if f.get("enabled"):
                 self.set_enabled(rule,False,rule["target"],rule["hours"])
             body = dict(native_filter(),**f)
-            body.update(fields,enabled=False,indexers=[{"id":rule["idx"]}])
-            self.autobrr(f'filters/{rule["fid"]}',body,"PUT")
-            if not matches(self.details(rule)):
-                raise Invalid("autobrr did not confirm these size, category or daily limits. Check the paused rule.")
+            if "smart" in p:
+                body.update(fields)
+            body.update(name=FILTER_NAMES[scope],freeleech=scope=="freeleech",
+                        enabled=False,indexers=[{"id":rule["idx"]}])
+            self.autobrr(path,body,"PUT")
+            saved = self.details(requested)
+            if saved.get("enabled") is not False or ("smart" in p and not matches(saved)):
+                raise Invalid("autobrr did not confirm the paused rule and download limits.")
+            rule = requested
+            self.update_options(scope=scope,held=False)
         hold = False
         if enabled and prefs.get("reserve"):
             free = self.qb.call("sync/maindata?rid=0")["server_state"].get("free_space_on_disk")
@@ -363,7 +388,7 @@ class TorrentLeech:
                 raise Invalid("The linked qBittorrent client is unavailable in autobrr.")
         else:
             f = one(self.autobrr(path))
-            if f.get("name") != LABEL:
+            if f.get("name") != FILTER_NAMES[rule["scope"]]:
                 raise Invalid("Filter name changed. Pause the filter in autobrr.")
         if f.get("enabled") is not enabled:
             self.autobrr(path+"/enabled",{"enabled":enabled},"PUT")
@@ -391,7 +416,9 @@ class TorrentLeech:
                 elif not net or not net.get("connected") or not (channel(net) or {}).get("monitoring"):
                     result["note"]="Filter enabled. Waiting for #tlannounces. Check Settings → IRC in autobrr if this persists."
                 else:
-                    result.update(live=True,note="Listening on #tlannounces. autobrr sends new freeleech releases directly to qBittorrent.")
+                    note = ("All matching new releases go to qBittorrent. Regular downloads can count against your ratio."
+                            if rule["scope"] == "all" else "autobrr sends new freeleech releases directly to qBittorrent.")
+                    result.update(live=True,note=note)
             elif rule:
                 result["note"]="RSS polling retired. Your targets are saved. Set up IRC to resume new downloads."
         except Invalid as exc:
@@ -426,10 +453,10 @@ class TorrentLeech:
         for task in tasks:
             key = task["hash"]
             if key in indexed and self.same(task,torrents[key]):
-                indexed[key].update(filter=LABEL,source="qBittorrent tag",
+                indexed[key].update(filter=MANAGED,source="qBittorrent tag",
                                     cleanup=dict(deleteFiles=task["tag"] in deleting,enabled=bool(task["enabled"]),tag=task["tag"],
                                                  target=task["target"],hours=task["hours"]))
-        history = [dict(name=x["name"],status=x["status"],filter=LABEL,tracker="TorrentLeech",
+        history = [dict(name=x["name"],status=x["status"],filter=MANAGED,tracker="TorrentLeech",
                         time=datetime.fromtimestamp(x["at"],timezone.utc).isoformat()) for x in logs]
 
         rule = self.current()
@@ -439,6 +466,7 @@ class TorrentLeech:
         info = dict(self.status,configured=bool(rule.get("installed")),fid=rule.get("fid"),
                     target=rule.get("target"),hours=rule.get("hours",0),error=self.failure)
         info.update(self.options())
+        info.setdefault("scope","freeleech")
         if info.get("held"):
             info.update(live=False,note="Storage guard paused new downloads. They resume when space recovers.")
         info["error"] = self.failure or self.monitor_error

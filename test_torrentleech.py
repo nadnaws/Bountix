@@ -35,7 +35,7 @@ class Auto:
             self.f=dict(p,id=9)
             return {"data":self.f}
         elif path=="filters/9":
-            self.f=dict(p,indexers=self.idx,freeleech=not self.broken)
+            self.f=dict(p,indexers=self.idx,freeleech=p["freeleech"] and not self.broken)
         elif path=="filters/9/enabled":
             self.f.update(p)
         else:
@@ -76,6 +76,81 @@ class NativeCases(unittest.TestCase):
         self.assertTrue(info["live"])
         self.assertNotIn(SET["key"],json.dumps(info))
         self.q.call.assert_not_called()
+
+    def test_switch_scope_keeps_action_and_limits(self):
+        limits=dict(minMB=25,maxMB=1000,daily=3,categories="TV*")
+        self.rule.setup(dict(SET,smart=limits))
+        tag=self.auto.f["actions"][0]["tags"]
+        self.assertEqual(self.rule.inspect({},[])[0]["scope"],"freeleech")
+        self.rule.setup(dict(SET,scope="all"))
+        self.assertEqual(self.auto.events[-3:],[("filters/9/enabled","PUT"),("filters/9","PUT"),("filters/9/enabled","PUT")])
+        self.assertIs(self.auto.f["freeleech"],False)
+        self.assertEqual(self.auto.f["announce_types"],["NEW"])
+        self.assertEqual(self.auto.f["actions"][0]["tags"],tag)
+        self.assertEqual(self.auto.f["max_downloads"],3)
+        self.assertEqual(self.auto.f["match_categories"],"TV*")
+        self.assertEqual(self.auto.f["min_size"],"25MB")
+        self.assertEqual(self.auto.f["max_size"],"1000MB")
+        restarted=TorrentLeech(self.path,self.q,self.auto,"local")
+        self.assertEqual(restarted.inspect({},[])[0]["scope"],"all")
+        restarted.setup(dict(SET,enabled=False))
+        self.assertFalse(self.auto.f["enabled"])
+        self.assertFalse(self.auto.f["freeleech"])
+        restarted.setup(dict(SET,scope="freeleech"))
+        self.assertTrue(self.auto.f["enabled"] and self.auto.f["freeleech"])
+        self.assertEqual(self.auto.events.count(("filters","POST")),1)
+
+    def test_all_new_guard_and_existing_cleanup(self):
+        self.rule.setup(dict(SET,scope="all"))
+        self.assertTrue(self.auto.f["enabled"])
+        self.assertFalse(self.auto.f["freeleech"])
+        self.q.call.return_value={"server_state":{"free_space_on_disk":0}}
+        self.rule.monitor(10)
+        self.assertFalse(self.auto.f["enabled"])
+        self.rule.monitor(0)
+        self.assertTrue(self.auto.f["enabled"])
+        self.assertFalse(self.auto.f["freeleech"])
+        tag=self.auto.f["actions"][0]["tags"].replace(MACRO,"101")
+        t=dict(SEED,tags=tag,added_on=int(time.time()))
+        self.q.call.return_value=[t]
+        self.rule.cleanup()
+        self.rule.setup(dict(SET,scope="freeleech",target=4))
+        rows=[dict(hash=KEY)]
+        self.rule.inspect({KEY:t},rows)
+        self.assertEqual(rows[0]["cleanup"]["target"],2)
+        self.assertNotIn("Freeleech",rows[0]["filter"])
+
+    def test_autobrr_omits_false_on_readback(self):
+        self.rule.setup(dict(SET,scope="all",enabled=False))
+        del self.auto.f["freeleech"]
+        self.rule.setup(dict(SET,scope="all"))
+        self.assertTrue(self.auto.f["enabled"])
+        self.rule.setup(dict(SET,scope="freeleech",enabled=False))
+        del self.auto.f["freeleech"]
+        with self.assertRaises(Invalid):
+            self.rule.setup(SET)
+        self.assertFalse(self.auto.f["enabled"])
+
+    def test_unknown_scope_rejected_before_writes(self):
+        for value in (False,None,"","ALL","regular",[]):
+            with self.assertRaises(Invalid):
+                self.rule.setup(dict(SET,scope=value))
+        self.assertEqual(self.auto.events,[])
+
+    def test_changed_scope_cannot_resume_until_verified(self):
+        self.rule.setup(dict(SET,scope="all"))
+        self.auto.broken=True
+        with self.assertRaises(Invalid):
+            self.rule.setup(dict(SET,scope="freeleech"))
+        self.assertFalse(self.auto.f["enabled"])
+        self.assertTrue(self.rule.inspect({},[])[0]["problem"])
+
+    def test_unexpected_broadening_does_not_resume(self):
+        self.rule.setup(dict(SET,enabled=False))
+        self.auto.f["freeleech"]=False
+        with self.assertRaises(Invalid):
+            self.rule.setup(SET)
+        self.assertFalse(self.auto.f["enabled"])
 
     def test_pause_and_resume(self):
         self.rule.setup(SET)
