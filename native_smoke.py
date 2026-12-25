@@ -1,6 +1,6 @@
 """Run only on a disposable, network-isolated Ubuntu GitHub runner."""
 import hashlib
-import json
+import re
 import os
 from pathlib import Path
 import secrets
@@ -41,6 +41,7 @@ def serve_irc(ctx, listener, announce):
             words=raw.decode().strip().split()
             if not words:
                 continue
+            print("Fixture IRC",words[0])
             if words[0]=="CAP" and words[1]=="LS":
                 send(":fixture CAP * LS :")
             elif words[0]=="NICK":
@@ -95,7 +96,7 @@ def run(root):
     server=HTTPServer(("127.0.0.1",443),Fixture)
     server.socket=ctx.wrap_socket(server.socket,server_side=True)
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    env=dict(os.environ,HOME=str(root),SSL_CERT_FILE=str(cert))
+    env=dict(os.environ,HOME=str(root),XDG_CONFIG_HOME=str(root/".config"),SSL_CERT_FILE=str(cert))
     pw=secrets.token_hex(19)
     qb=root/".config/qBittorrent/qBittorrent.conf"
     qb.parent.mkdir(parents=True)
@@ -105,13 +106,19 @@ def run(root):
     b.cfg.update(auto="http://127.0.0.1:7474",qb="http://127.0.0.1:8080",user="admin",password=pw)
     clients=[]
     try:
-        for args in [["qbittorrent-nox","--webui-port=8080"],["/opt/bountix/autobrr","--config="+str(root/"autobrr")]]:
-            proc=subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
+        out=(root/"qb-output").open("wb")
+        for args in [["stdbuf","-oL","qbittorrent-nox","--webui-port=8080"],["/opt/bountix/autobrr","--config="+str(root/"autobrr")]]:
+            proc=subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=out if args[0]=="stdbuf" else subprocess.DEVNULL,stderr=subprocess.STDOUT)
             clients.append(proc)
             proc.stdin.write(b"y\n")
             proc.stdin.flush()
         for port in (8080,7474):
             wait_for(lambda:socket.create_connection(("127.0.0.1",port),.5),"Local service "+str(port))
+        temp=re.search(r"temporary password is provided for this session:\s*(\S+)",(root/"qb-output").read_text())
+        if temp:
+            b.cfg["password"]=temp[1]
+            b.Qbit().call("app/setPreferences",{"json":b.json.dumps({"web_ui_password":pw})})
+            b.cfg["password"]=pw
         print("qBittorrent",b.qb.call("app/version"))
         state=dict(auto_password=secrets.token_hex(20),password=pw)
         provision.connect(state,provision.session_api(b.cfg["auto"]))
@@ -136,7 +143,11 @@ def run(root):
                 print("Actions",[(x.get("type"),x.get("client_id"),x.get("tags","").endswith(tl.MACRO)) for x in f.get("actions") or []])
             raise
         print("PASS saved native filter and validated action")
-        wait_for(lambda: (tl.channel(rule.sources()[1]) or {}).get("monitoring"),"Mock IRC joined")
+        try:
+            wait_for(lambda: (tl.channel(rule.sources()[1]) or {}).get("monitoring"),"Mock IRC joined")
+        finally:
+            net=rule.sources()[1] or {}
+            print("Connected",net.get("connected"),"channels",[(c["name"],c.get("state"),c.get("monitoring")) for c in net.get("channels") or []])
         rule.setup(dict(p,enabled=True))
         assert rule.status_info(rule.current())["live"]
         announce.set()
