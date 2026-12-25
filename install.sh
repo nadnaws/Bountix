@@ -9,18 +9,24 @@ case "${1:-}" in
     python3 -B -m unittest -v
     exit 0 ;;
   --help|-h)
-    echo "Usage: sudo bash install.sh [--fresh] or bash install.sh --check"
+    echo "Usage: sudo bash install.sh [--fresh|--uninstall|--reinstall] or bash install.sh --check"
     exit 0 ;;
 esac
-for file in index.html bountix.py torrentleech.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli; do
+for file in index.html bountix.py torrentleech.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli setup.sh remove.py; do
   [[ -f "$file" ]] || { echo "Missing $file. Run the installer from a complete checkout." >&2; exit 1; }
 done
 if [[ $(id -u) != 0 || ! -d /run/systemd/system ]]; then
   echo "Run with sudo on a systemd host." >&2
   exit 1
 fi
-if [[ $# -gt 1 || ( $# -eq 1 && $1 != --fresh ) ]]; then echo 'Usage: sudo bash install.sh [--fresh]'; exit 1; fi
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --fresh && $1 != --uninstall && $1 != --reinstall ) ]]; then echo 'Usage: sudo bash install.sh [--fresh|--uninstall|--reinstall]'; exit 1; fi
 /usr/bin/python3 -c 'import sys; assert sys.version_info >= (3,11)' || { echo 'Requires Python 3.11+'; exit 1; }
+exec 9>/run/bountix-install.lock
+flock -n 9 || { echo 'Another setup is running.'; exit 1; }
+if [[ ${1:-} == --uninstall || ${1:-} == --reinstall ]]; then
+  /usr/bin/python3 -I -B remove.py "${1#--}"
+  if [[ $1 == --uninstall ]]; then exit 0; fi
+fi
 if [[ $# -eq 1 ]]; then
   if [[ -f /etc/bountix/installed && -s /etc/bountix/config.json ]]; then
     echo "Bountix is already installed. Keeping your settings."
@@ -36,6 +42,7 @@ install -d -m 0755 /opt/bountix
 install -d -m 0700 /etc/bountix
 install -m 0644 index.html bountix.py torrentleech.py configure.py provision.py /opt/bountix/
 if [[ $# -eq 1 ]]; then
+  install -m 0644 setup.sh /opt/bountix/
   install -m 0755 bountix-cli /usr/local/bin/bountix
 else
   BOUNTIX_CONFIG=/etc/bountix/config.json /usr/bin/python3 -I -c 'import sys;sys.path.insert(0,"/opt/bountix");import configure;configure.configure()'
@@ -50,11 +57,12 @@ if [[ $# -eq 1 ]]; then
   if [[ $origin == https://* ]]; then
     check+=(--resolve "${origin#https://}:443:127.0.0.1")
   fi
-  if ! curl -fsS "${check[@]}" "$origin/" -o /dev/null; then
+  if ! curl -fs "${check[@]}" "$origin/" -o /dev/null; then
     echo 'Dashboard check failed. Run sudo systemctl status bountix and retry setup.'
     exit 1
   fi
   touch /etc/bountix/installed
+  rm -f /etc/bountix/reset.json
   if [[ $origin == http://127.0.0.1:8787 ]]; then
     echo 'In Termius, add a Local forward for this SSH host from 127.0.0.1:8787 to 127.0.0.1:8787.'
   fi

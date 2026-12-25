@@ -37,6 +37,24 @@ git clone --depth 1 https://github.com/nadnaws/Bountix.git && sudo bash Bountix/
 
 </details>
 
+## Uninstall or start over
+
+In your Ubuntu SSH session, **uninstall and reinstall** in one step. Type `REINSTALL` when prompted, then follow the usual setup.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash -s -- reinstall
+```
+
+To **uninstall only**, type `UNINSTALL` when prompted.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash -s -- uninstall
+```
+
+Both commands work with earlier Bountix installations and recognized partial setups. They stop Bountix services and seeding, remove the managed nginx site, and move app files and settings into a private directory under `/var/backups/bountix/`. Protect that directory. It contains passwords and may contain tracker credentials. Downloaded files and qBittorrent queue data stay in place, along with service accounts, shared Ubuntu packages and TLS certificates. No torrents are deleted through the qBittorrent API.
+
+Reinstall creates fresh logins. Check your download paths and queue after setup. Reconfigure any custom settings, RSS rules, seeding targets and autobrr filters you still want. Existing downloads may resume seeding. Separately managed clients are outside the scope of these commands.
+
 ## Try the demo
 
 Download [Bountix-Demo.html](./Bountix-Demo.html) and open it locally in a browser. All controls in the demo use sample data. Refresh to reset it. Never paste a real feed key into a demo.
@@ -69,6 +87,8 @@ The private feed URL, rule, seen IDs, local tasks, and last 100 events are store
 | Quick install command | Purpose |
 | --- | --- |
 | `sudo bountix` | Show the dashboard URL and service status |
+| `sudo bountix reinstall` | Start over with fresh settings on a current quick install |
+| `sudo bountix uninstall` | Remove the current quick install and retain a private backup |
 | `sudo bountix restart` | Restart the dashboard |
 | `sudo bountix credentials` | Reveal both native app passwords in a private terminal |
 | `sudo journalctl -u bountix -n 40` | Diagnose a startup issue |
@@ -81,7 +101,7 @@ Stopping `bountix` leaves `bountix-qb` and `bountix-auto` running. To update jus
 
 ## Verification and limits
 
-Run `python3 -B -m unittest -v` from this directory for offline tests. They use mocked API replies and exercise the request handlers without binding a socket. The installer scripts were syntax checked. This build has not been end-to-end tested on a live Ubuntu host.
+Run `python3 -B -m unittest -v` from this directory for offline tests. They use mocked API replies and exercise the request handlers without binding a socket. The installer scripts were syntax checked. The private-mode fresh install passed an Ubuntu 24.04 GitHub Actions test with both services. Public HTTPS requires a reachable server and is outside that test.
 
 Before using it for regular transfers, verify a legal test torrent, pause and resume, then an autobrr test rule with an authorized source. Check the tag in qBittorrent, the corresponding Activity row and the filter totals. Use the native app if an installed version has different API behavior.
 

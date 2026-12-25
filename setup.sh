@@ -2,6 +2,11 @@
 # Keep the final call last. Bash may be reading this file from a curl pipe.
 bootstrap_bountix() (
     set -euo pipefail
+    case "${1:-install}" in
+        install|uninstall|reinstall) action=${1:-install} ;;
+        *) echo "Choose install, uninstall or reinstall." >&2; exit 2 ;;
+    esac
+    [[ $# -le 1 ]] || exit 2
     if [[ ! -d /run/systemd/system || ! -r /etc/os-release ]]; then
         echo "Paste the command in your Ubuntu server's SSH session." >&2
         exit 1
@@ -12,7 +17,7 @@ bootstrap_bountix() (
         exit 1
     fi
     if (( EUID )); then
-        sudo bash -c "$(declare -f bootstrap_bountix); bootstrap_bountix"
+        sudo bash -c "$(declare -f bootstrap_bountix); bootstrap_bountix $action"
         exit
     fi
     work=$(mktemp -d /tmp/bountix.XXXXXXXX)
@@ -25,6 +30,10 @@ bootstrap_bountix() (
         apt-get update -qq
         apt-get install -y python3
     fi
-    bash install.sh --fresh
+    if [[ $action == install ]]; then
+        bash install.sh --fresh
+    else
+        bash install.sh "--$action"
+    fi
 )
-bootstrap_bountix </dev/tty
+bootstrap_bountix "$@" </dev/tty

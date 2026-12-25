@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bountix
 
 STATE = Path("/etc/bountix/setup.json")
+RESET = STATE.with_name("reset.json")
 LOCAL = "http://127.0.0.1:8787"
 SCOPES = ["downloaders:read", "filters:write", "releases:read"]
 
@@ -61,7 +62,8 @@ def choose_origin():
         except ValueError as exc:
             print(exc)
             continue
-        if Path("/etc/nginx").exists() or Path("/etc/letsencrypt/live/bountix").exists():
+        if (not STATE.with_name("https-managed").is_file() and
+                (Path("/etc/nginx").exists() or Path("/etc/letsencrypt/live/bountix").exists())):
             print("Existing web configuration detected. Use private mode with your own proxy.")
             continue
         try:
@@ -79,9 +81,16 @@ def check_ports(addr, ports):
     for port in ports:
         try:
             with socket.socket() as s:
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
                 s.bind((addr, port))
         except OSError as exc:
             raise OSError(f"TCP port {port} is unavailable.") from exc
+
+
+def reset_accounts():
+    if not RESET.is_file():
+        return []
+    return json.loads(RESET.read_text()).get("accounts", [])
 
 
 def classify_service(name):
@@ -109,7 +118,7 @@ def classify_service(name):
                 or f"WorkingDirectory={home}" not in lines
                 or commands not in (["ExecStart=" + launch], ["ExecStart=" + launch + " --confirm-legal-notice"])):
             raise SystemExit(f"Custom {name} unit detected. Use dashboard-only setup.")
-    elif not Path("/opt/bountix/autobrr").is_file() and any(home.iterdir()):
+    elif name not in reset_accounts() and not Path("/opt/bountix/autobrr").is_file() and any(home.iterdir()):
         raise SystemExit(f"Unrecognized {name} data. Nothing replaced.")
     return True
 
@@ -129,7 +138,7 @@ def inspect_host():
                     ["systemctl", "is-active", "--quiet", name]).returncode:
                 ports.append(port)
         check_ports("127.0.0.1", ports)
-    return managed
+    return [name for name in managed if name not in reset_accounts()]
 
 
 def verify_listener(name, port):

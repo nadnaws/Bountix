@@ -9,6 +9,7 @@ case "${1:-status}" in
             systemctl is-active "$unit" || true
         done ;;
     credentials) /usr/bin/python3 -I -B /opt/bountix/provision.py credentials ;;
+    uninstall|reinstall) exec bash /opt/bountix/setup.sh "$1" ;;
     restart) systemctl restart bountix ;;
-    *) echo 'Usage: bountix [status|credentials|restart]'; exit 1 ;;
+    *) echo 'Usage: bountix [status|credentials|restart|uninstall|reinstall]'; exit 1 ;;
 esac

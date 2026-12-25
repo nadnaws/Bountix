@@ -2,8 +2,6 @@
 set -euo pipefail
 . /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 && $(uname -m) == x86_64 ]] || { echo 'Quick install requires Ubuntu 24.04 x86-64.'; exit 1; }
-exec 9>/run/bountix-install.lock
-flock -n 9 || { echo 'Another setup is running.'; exit 1; }
 install -d -m 0700 /etc/bountix
 provision() { /usr/bin/python3 -I -B provision.py "$@"; }
 echo 'Bountix  /  Ubuntu 24.04'
