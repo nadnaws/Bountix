@@ -1,0 +1,29 @@
+name: Native freeleech integration
+on:
+  push:
+    branches: ['test/native-freeleech-ubuntu']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Ubuntu client and pinned autobrr
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qbittorrent-nox
+          sudo mkdir -p /opt/bountix
+          sed -n '/^import urllib.request, hashlib/,/^PY$/p' fresh.sh | sed '$d' | sudo python3 -I -
+      - name: Test on a loopback-only network
+        run: |
+          sudo env GITHUB_ACTIONS=true unshare --net --mount --mount-proc bash -eu <<'SH'
+          ip link set lo up
+          mount -t sysfs sysfs /sys
+          echo '127.0.0.1 localhost irc.torrentleech.org www.torrentleech.org' >/tmp/fixture-hosts
+          mount --bind /tmp/fixture-hosts /etc/hosts
+          python3 -Bu native_smoke.py
+          SH
