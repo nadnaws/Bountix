@@ -1,0 +1,52 @@
+name: Bountix installation check
+on:
+  push:
+    branches: [bountix-ubuntu-check]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Install the terminal test driver
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pexpect
+      - name: Exercise the public command in a terminal
+        shell: /usr/bin/python3 {0}
+        run: |
+          import pexpect, secrets, sys
+          password = secrets.token_urlsafe(24)
+          cmd = 'curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash'
+          child = pexpect.spawn('/bin/bash', ['-c', cmd], encoding='utf-8', timeout=240, echo=False)
+          print('::add-mask::' + password, flush=True)
+          child.logfile_read = sys.stdout
+          child.expect_exact('install all three services?')
+          child.sendline('y')
+          child.expect_exact('Address [private]')
+          child.sendline('')
+          child.expect_exact('Choose your Bountix password')
+          child.sendline(password)
+          child.expect_exact('Confirm password')
+          child.sendline(password)
+          child.expect(pexpect.EOF)
+          child.close()
+          assert child.exitstatus == 0
+          import urllib.request as web, json
+          client = web.build_opener(web.HTTPCookieProcessor())
+          def request(path, payload=None):
+              body = json.dumps(payload).encode() if payload else None
+              req = web.Request('http://127.0.0.1:8787/api/' + path, body, {'X-Bountix':'1','Content-Type':'application/json'})
+              return json.load(client.open(req, timeout=25))
+          assert request('login', {'password':password})['ok']
+          data = request('state')
+          assert data['qb'] and data['auto'] and data['clients'] and not data['errors']
+          print('Verified dashboard sign-in, qBittorrent, autobrr, and client registration.')
+      - name: Check service state without credentials
+        if: always()
+        run: |
+          for unit in bountix-qb bountix-auto bountix; do
+            systemctl show "$unit" -p Id -p ActiveState -p SubState -p ExecMainStatus
+          done
+          if command -v bountix; then sudo bountix status; fi
