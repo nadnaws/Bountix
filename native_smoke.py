@@ -211,6 +211,72 @@ def dashboard_test(root):
         srv.shutdown()
         srv.server_close()
 
+
+def partial_test(root):
+    import struct
+    pack=lambda *v:struct.pack("!"+"I"*len(v),*v)
+    q=b.qb.call
+    first,second=b"A"*16384,b"B"*16384
+    name=b"part.bin"
+    info=(b"d6:lengthi32768e4:name8:part.bin12:piece lengthi16384e6:pieces40:"+
+          hashlib.sha1(first).digest()+hashlib.sha1(second).digest()+b"7:privatei1ee")
+    key=hashlib.sha1(info).hexdigest()
+    path=root/"Downloads"/name.decode()
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(first+b"?"*16384)
+    q("torrents/add",file=b"d4:info"+info+b"e")
+    row=lambda:q("torrents/info?hashes="+key)[0]
+    files=lambda:q("torrents/files?hash="+key)
+    pieces=lambda:q("torrents/pieceStates?hash="+key)
+    def report():
+        t=row()
+        print("partial",[(k,t.get(k)) for k in ("state","progress","amount_left","size","total_size","completed","completion_on","downloaded")],files(),pieces(),flush=True)
+    wait_for(lambda:q("torrents/info?hashes="+key),"partial torrent added")
+    time.sleep(1)
+    report()
+    assert pieces()==[2,0]
+    port=q("app/preferences")["listen_port"]
+    def exercise():
+        with socket.create_connection(("127.0.0.1",port),timeout=5) as sock:
+            def read(n):
+                data=b""
+                while len(data)<n:
+                    more=sock.recv(n-len(data))
+                    if not more:raise RuntimeError("peer disconnected")
+                    data+=more
+                return data
+            sock.settimeout(7)
+            sock.sendall(b"\x13BitTorrent protocol"+bytes(8)+bytes.fromhex(key)+secrets.token_bytes(20))
+            assert read(68)[28:48]==bytes.fromhex(key)
+            sock.sendall(pack(2)+b"\x05\x40"+pack(1)+b"\x01"+pack(1)+b"\x02")
+            got=False
+            until=time.monotonic()+12
+            while time.monotonic()<until:
+                try:
+                    message=read(int.from_bytes(read(4),"big"))
+                except socket.timeout:
+                    break
+                if not message: continue
+                print("peer message",message[0],len(message),flush=True)
+                if message[0]==6: raise RuntimeError("asked peer for missing data")
+                if message[0]==1: sock.sendall(pack(13)+b"\x06"+pack(0,0,16384))
+                if message[0]==7:
+                    assert message[1:]==pack(0,0)+first
+                    got=True
+                    sock.settimeout(2)
+            assert got,"did not upload"
+            assert pieces()==[2,0]
+            print("PASS uploaded verified piece while peer offered missing piece")
+    q("torrents/filePrio",dict(hash=key,id="0",priority=0))
+    time.sleep(2)
+    report()
+    exercise()
+    q("torrents/filePrio",dict(hash=key,id="0",priority=1))
+    time.sleep(1)
+    report()
+    assert pieces()==[2,0]
+    print("PASS partial restored")
+
 def run(root):
     assert os.environ.get("GITHUB_ACTIONS")=="true" and os.listdir("/sys/class/net")==["lo"]
     assert all(socket.gethostbyname(h)=="127.0.0.1" for h in (tl.SERVER,"www.torrentleech.org"))
@@ -412,6 +478,7 @@ def run(root):
         rule.setup(dict(p,scope="freeleech"))
         assert rule.details(rule.current())["freeleech"] and len(tl.items(api("filters")))==1
         print("PASS regular and freeleech announcements, guard, tags, switch back and single filter")
+        partial_test(root)
         dashboard_test(root)
     finally:
         for proc in clients:
