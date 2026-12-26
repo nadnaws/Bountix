@@ -19,7 +19,7 @@ AUTO = Path("/var/lib/bountix-auto/config")
 SITE = Path("/etc/nginx/sites-available/bountix")
 ENABLED = Path("/etc/nginx/sites-enabled/bountix")
 BACKUPS = Path("/var/backups/bountix")
-FILES = ("storage.py", "index.html", "bountix.py", "configure.py", "provision.py", "torrentleech.py",
+FILES = ("updater.py", "storage.py", "index.html", "bountix.py", "configure.py", "provision.py", "torrentleech.py",
          "setup.sh", "autobrr", "autobrrctl")
 SETTINGS = ("setup.json", "config.json", "config.new", "setup.pending", "config.pending", "installed")
 
@@ -108,6 +108,10 @@ def remove(action):
         except BaseException:
             ENABLED.symlink_to(SITE)
             raise
+    if (UNITS/"bountix-update.socket").exists():
+        run("systemctl","disable","--now","bountix-update.socket")
+    for filename in ("bountix-update.socket","bountix-update@.service"):
+        archive(UNITS/filename, backup)
     for name in units:
         run("systemctl", "disable", "--now", name + ".service")
         if active(name):

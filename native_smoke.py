@@ -179,6 +179,22 @@ def dashboard_test(root):
         await Promise.resolve();await Promise.resolve();
         check(data.rss.scope==='all'&&document.querySelector('#rss').textContent.includes('All new torrents'),'all scope saved');
         click('rss');check(dialog.querySelector('[name=scope]').value==='all','scope reopened');dialog.close();
+        click('rule','0');
+        const form=dialog.querySelector('form');
+        check(form.elements.enabled.value==='0','new rule paused');
+        form.elements.namedItem('name').value='TV releases';
+        form.elements.categories.value='TV*';
+        form.requestSubmit();
+        await Promise.resolve();await Promise.resolve();
+        check(data.rss.rules[0].name==='TV releases'&&data.rss.scope==='all','independent rule');
+        fit();
+        click('rule','2');check(dialog.querySelector('[name=categories]').value==='TV*','reopen rule');dialog.close();
+        click('racing');
+        dialog.querySelector('[name=enabled]').value='1';
+        dialog.querySelector('form').requestSubmit();
+        await Promise.resolve();await Promise.resolve();
+        check(data.rss.racing.enabled&&data.rss.racing.threshold===2,'smart racing');
+        click('settings');check(dialog.querySelector('[data-act=update]').disabled,'demo blocks update');dialog.close();
         page('Storage');check(document.querySelector('.capacity'),'storage');
         click('guard');check(dialog.querySelector('[name=reserve]'),'guard');dialog.close();
         click('diskTab','Leftovers');check(document.querySelectorAll('.diskrow').length===3,'leftovers');
@@ -500,6 +516,27 @@ def run(root):
         rule.setup(dict(p,scope="freeleech"))
         assert rule.details(rule.current())["freeleech"] and len(tl.items(api("filters")))==1
         print("PASS regular and freeleech announcements, guard, tags, switch back and single filter")
+        rule.setup(dict(p,scope="freeleech",smart=dict(maxMB=999)))
+        rule.setup(dict(ruleId=0,name="Large",enabled=True,scope="all",target=3,hours=2,smart=dict(minMB=1000)))
+        extra=rule.current(2)
+        assert extra["prefix"]!=rule.current()["prefix"] and rule.details(extra)["enabled"]
+        assert len(tl.items(api("filters")))==2 and extra["target"]==3 and rule.current()["target"]==2
+        assert rule.inspect({},[])[0]["rules"][0]["name"]=="Large"
+        rule.monitor(999999)
+        assert all(not rule.details(r)["enabled"] for r in rule.rules())
+        rule.monitor(0)
+        assert all(rule.details(r)["enabled"] for r in rule.rules())
+        from unittest.mock import patch
+        with rule.db() as db:
+            for rid in (1,2):
+                for i in range(3):
+                    db.execute("INSERT INTO races VALUES (?,?,?,?,?)",(rule.client,f"sample-{rid}-{i}",rid,time.time(),rid/3))
+        with patch.object(rule.qb,"call",return_value=dict(torrents={"1":dict(state="downloading")},server_state={"free_space_on_disk":100000})):
+            rule.racing(dict(enabled=True,threshold=1))
+            assert not rule.details(rule.current())["enabled"] and rule.details(extra)["enabled"]
+            rule.racing(dict(enabled=False,threshold=1))
+            assert rule.details(rule.current())["enabled"] and rule.details(extra)["enabled"]
+        print("PASS independent autobrr rules, storage guard and Smart Racing hold and release")
         partial_test(root)
         dashboard_test(root)
     finally:
@@ -519,4 +556,25 @@ def run(root):
 if __name__=="__main__":
     subprocess.run(["bash","install.sh","--check"],check=True)
     with tempfile.TemporaryDirectory() as folder:
+        units=Path("install.sh").read_text()
+        for marker,name in (("SOCKET","bountix-update.socket"),("SERVICE","bountix-update@.service")):
+            Path(folder,name).write_text(units.split("<<'"+marker+"' || return 1\n")[1].split("\n"+marker+"\n")[0]+"\n")
+        subprocess.run(["systemd-analyze","verify",folder+"/bountix-update.socket",folder+"/bountix-update@.service"],check=True)
+        import updater
+        from unittest.mock import patch
+        with patch.object(updater,"SOCKET",folder+"/test.sock"),patch.object(updater,"LOCK",Path(folder)/"lock"),patch.object(updater,"STATUS",Path(folder)/"state"),patch("updater.snapshot",return_value={k:Path(k).read_bytes() for k in updater.FILES}),patch.object(updater,"APP",Path(folder)),patch("updater.restart") as restart:
+            for k in updater.FILES:
+                Path(folder,k).write_bytes(b"old")
+            with socket.socket(socket.AF_UNIX) as listener:
+                listener.bind(updater.SOCKET)
+                listener.listen()
+                def serve():
+                    with listener.accept()[0] as conn:
+                        updater.worker(conn)
+                t=threading.Thread(target=serve,daemon=True)
+                t.start()
+                assert updater.request()
+                t.join(5)
+                assert updater.status()=="updated" and restart.call_count==1
+        print("PASS systemd unit validation and local socket updater with synthetic snapshot")
         run(Path(folder))
