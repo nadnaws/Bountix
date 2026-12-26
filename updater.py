@@ -14,6 +14,7 @@ import time
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
 
+CONFIG = Path("/etc/bountix/config.json")
 APP = Path("/opt/bountix")
 STATUS = Path("/run/bountix-update.json")
 LOCK = Path("/run/bountix-install.lock")
@@ -84,7 +85,7 @@ def unpack(raw):
 
 def restart(expected):
     subprocess.run(["/usr/bin/systemctl","restart","bountix.service"],check=True,timeout=30)
-    host = urlsplit(json.loads(Path("/etc/bountix/config.json").read_text())["origin"]).netloc
+    host = urlsplit(json.loads(CONFIG.read_text())["origin"]).netloc
     for _ in range(20):
         conn = http.client.HTTPConnection("127.0.0.1",8787,timeout=1)
         try:

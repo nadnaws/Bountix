@@ -461,6 +461,9 @@ class TorrentLeech:
             return all((f.get(k) or "")==(v or "") for k,v in fields.items()
                        if not k.startswith("max_downloads_") or fields["max_downloads"])
 
+        # Scores from an old category or size range cannot predict a different rule.
+        previous = smart(prefs.get("smart",{}))
+        reset = scope!=rule["scope"] or any(previous[k]!=fields[k] for k in ("match_categories","min_size","max_size"))
         if scope != rule["scope"] or ("smart" in p and not matches(f)):
             if f.get("enabled"):
                 self.set_enabled(rule,False,rule["target"],rule["hours"])
@@ -475,6 +478,10 @@ class TorrentLeech:
                 raise Invalid("autobrr did not confirm the paused rule and download limits.")
             rule = requested
             self.update_options(rid,scope=scope,held=False,raceHeld=False)
+        if reset:
+            with self.db() as db:
+                db.execute("DELETE FROM races WHERE client=? AND rid=?",(self.client,rid))
+            prefs["raceHeld"] = False
         hold = False
         reserve = self.options().get("reserve")
         if enabled and reserve:
@@ -482,7 +489,8 @@ class TorrentLeech:
             hold = self.low(free,reserve)
         race_hold = enabled and prefs.get("raceHeld",False)
         self.set_enabled(rule,enabled and not (hold or race_hold),target,hours)
-        self.update_options(rid,raceHeld=race_hold,smart={k:settings[k] for k in ("minMB","maxMB","daily","categories") if k in settings},
+        self.update_options(rid,raceHeld=race_hold,raceSince=int(time.time())+1 if reset and rule.get("installed") else prefs.get("raceSince",0),
+                            smart={k:settings[k] for k in ("minMB","maxMB","daily","categories") if k in settings},
                             held=hold, deleteFiles=erase,
                             eraseAfter=prefs.get("eraseAfter",0) if prefs.get("deleteFiles") else int(time.time())+1)
 
@@ -715,7 +723,8 @@ class TorrentLeech:
                 age = time.time()-t["added_on"]
                 size = t.get("total_size") or t.get("size")
                 up = t.get("uploaded")
-                if (120<=age<=240 and type(size)==int and size>0 and type(up)==int and up>=0
+                if (120<=age<=240 and t["added_on"]>=prefs.get("raceSince",0)
+                        and type(size)==int and size>0 and type(up)==int and up>=0
                         and (t["hash"],t["added_on"]) not in protected
                         and t.get("state") in ("downloading","forcedDL","stalledDL","uploading","forcedUP","stalledUP")):
                     db.execute("""INSERT OR IGNORE INTO races SELECT client,tag,?,?,? FROM tasks

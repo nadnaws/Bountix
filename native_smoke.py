@@ -577,4 +577,17 @@ if __name__=="__main__":
                 t.join(5)
                 assert updater.status()=="updated" and restart.call_count==1
         print("PASS systemd unit validation and local socket updater with synthetic snapshot")
+        origin = "https://dashboard.test"
+        config = Path(folder,"origin.json")
+        config.write_text(json.dumps(dict(origin=origin)))
+        server = HTTPServer(("127.0.0.1",8787),b.Handler)
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            with patch.dict(b.cfg,origin=origin),patch.object(updater,"CONFIG",config),patch("updater.subprocess.run") as cmd:
+                updater.restart(b.HTML)
+                assert cmd.call_args.args[0]==["/usr/bin/systemctl","restart","bountix.service"]
+        finally:
+            server.shutdown()
+            server.server_close()
+        print("PASS dashboard HTTP health check with configured origin")
         run(Path(folder))

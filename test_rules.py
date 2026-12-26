@@ -4,6 +4,8 @@ import io
 import json
 from pathlib import Path
 import socket
+import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -113,6 +115,12 @@ class Rules(unittest.TestCase):
         self.assertTrue(self.auto.filters[9]["enabled"])
         self.q.action.assert_not_called()
 
+    def test_changed_category_relearns_without_reusing_old_transfers(self):
+        self.sample()
+        self.r.setup(dict(self.tv,ruleId=2,smart=dict(categories="Audio*")))
+        self.assertNotIn(2,self.r.scores())
+        self.assertEqual(self.r.scores()[1]["samples"],3)
+
     def test_manual_pause_wins(self):
         self.sample()
         self.r.racing(dict(enabled=True,threshold=1))
@@ -174,6 +182,19 @@ class Updates(unittest.TestCase):
         self.assertEqual(updater.install(self.files),"current")
         self.assertEqual(restart.call_count,3)
         self.assertTrue(all((self.app/k).read_bytes()==v for k,v in self.files.items()))
+
+    def test_credentials_does_not_load_dashboard(self):
+        (self.app/"provision.py").write_bytes(Path("provision.py").read_bytes())
+        (self.app/"bountix.py").write_text("raise RuntimeError('dashboard import')")
+        script = """import runpy,sys
+from unittest.mock import patch
+sys.argv = ['provision.py','credentials']
+with patch('pathlib.Path.read_text',return_value='{}'):
+    runpy.run_path('provision.py',run_name='__main__')
+"""
+        result = subprocess.run([sys.executable,"-I","-B","-c",script],cwd=self.app,
+                                capture_output=True,text=True,timeout=10)
+        self.assertIn("Use an interactive terminal",result.stderr)
 
     def test_authenticated_button(self):
         host = "localhost"
