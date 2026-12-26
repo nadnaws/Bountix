@@ -9,6 +9,7 @@ import secrets
 import sqlite3
 import threading
 import time
+from statistics import median
 from urllib.error import HTTPError
 
 FILTER_NAMES = {"freeleech": "TorrentLeech · Freeleech", "all": "TorrentLeech · All new torrents"}
@@ -108,11 +109,25 @@ def action_for(prefix, client):
                 client_id=client, tags=prefix+MACRO, reannounce_delete=False)
 
 
+def filter_name(rule):
+    return "Bountix · "+rule["name"] if rule.get("name") else FILTER_NAMES[rule.get("scope","freeleech")]
+
+
+def overlap(a,b):
+    # Only accept pairs we can distinguish by size or literal category prefixes.
+    for left,right in ((a,b),(b,a)):
+        if left.get("maxMB") and left["maxMB"]<right.get("minMB",0):
+            return False
+    def prefixes(p):
+        return [re.split(r"[*?]",x.strip().casefold())[0] for x in p.get("categories","").split(",")]
+    return any(x.startswith(y) or y.startswith(x) for x in prefixes(a) for y in prefixes(b))
+
+
 def check_filter(f, rule):
     idx, actions = f.get("indexers") or [], f.get("actions") or []
     scope = rule.get("scope", "freeleech")
     # autobrr 1.94 omits false on readback. A freeleech-only rule still requires explicit True.
-    if (f.get("id") != rule["fid"] or f.get("name") != FILTER_NAMES[scope]
+    if (f.get("id") != rule["fid"] or f.get("name") != filter_name(rule)
             or f.get("freeleech", False) is not (scope == "freeleech")
             or f.get("freeleech_percent") or f.get("announce_types") != ["NEW"]
             or len(idx) != 1 or idx[0].get("id") != rule["idx"]
@@ -149,6 +164,11 @@ class TorrentLeech:
                     id INTEGER PRIMARY KEY CHECK(id=1), client TEXT, fid INTEGER,
                     idx INTEGER, downloader INTEGER, prefix TEXT, since INTEGER,
                     target REAL, hours REAL, installed INTEGER);
+                CREATE TABLE IF NOT EXISTS additional (
+                    id INTEGER PRIMARY KEY, client TEXT, fid INTEGER, idx INTEGER, downloader INTEGER,
+                    prefix TEXT, since INTEGER, target REAL, hours REAL, installed INTEGER);
+                CREATE TABLE IF NOT EXISTS races (
+                    client TEXT, tag TEXT, rid INTEGER, at INTEGER, score REAL, PRIMARY KEY(client,tag));
                 CREATE TABLE IF NOT EXISTS partial (
                     client TEXT, hash TEXT, added INTEGER, progress REAL, size INTEGER, priorities TEXT,
                     PRIMARY KEY(client,hash,added));
@@ -183,15 +203,18 @@ class TorrentLeech:
         db.execute("INSERT INTO log VALUES(?,?,?)",(time.time(),name,status))
         db.execute("DELETE FROM log WHERE rowid NOT IN (SELECT rowid FROM log ORDER BY rowid DESC LIMIT 100)")
 
-    def options(self):
+    def option_key(self, rid):
+        return self.client if rid==1 else f"{self.client}:{rid}"
+
+    def options(self, rid=1):
         with self.db() as db:
-            row = db.execute("SELECT prefs FROM options WHERE client=?",(self.client,)).fetchone()
+            row = db.execute("SELECT prefs FROM options WHERE client=?",(self.option_key(rid),)).fetchone()
             return json.loads(row[0]) if row else {}
 
-    def update_options(self, **changes):
-        prefs = dict(self.options(),**changes)
+    def update_options(self, rid=1, **changes):
+        prefs = dict(self.options(rid),**changes)
         with self.db() as db:
-            db.execute("INSERT OR REPLACE INTO options VALUES(?,?)",(self.client,json.dumps(prefs)))
+            db.execute("INSERT OR REPLACE INTO options VALUES(?,?)",(self.option_key(rid),json.dumps(prefs)))
         self.refresh_at = 0
 
     def history(self):
@@ -215,35 +238,91 @@ class TorrentLeech:
     def low(free, reserve):
         return bool(reserve and (type(free)!=int or free<reserve*1024**3))
 
-    def monitor(self, reserve=None):
+    def racing(self, p):
+        active, threshold = p.get("enabled"), p.get("threshold")
+        if type(active)!=bool or type(threshold)!=int or not 1<=threshold<=100:
+            raise Invalid("Choose a download threshold from 1 to 100.")
+        self.monitor(racing=dict(enabled=active,threshold=threshold))
+
+    def scores(self):
+        samples = {}
+        with self.db() as db:
+            for rid,score in db.execute("SELECT rid,score FROM races WHERE client=? AND at>=?",
+                                        (self.client,time.time()-30*86400)):
+                samples.setdefault(rid,[]).append(score)
+        return {rid:dict(samples=len(values),score=round(median(values),3)) for rid,values in samples.items()}
+
+    def monitor(self, reserve=None, racing=None):
         if reserve is not None and (type(reserve)!=int or not 0<=reserve<=1000000):
             raise Invalid("Enter the reserve in whole GiB. Zero disables the guard.")
         with self.setup_lock:
             try:
-                stats = self.qb.call("sync/maindata?rid=0")["server_state"]
+                sync = self.qb.call("sync/maindata?rid=0")
+                stats = sync["server_state"]
+                transfers = sync.get("torrents")
             except Exception:
-                stats = {}
+                stats,transfers = {},None
             self.record(stats)
-            prefs = self.options()
             if reserve is not None:
                 self.update_options(reserve=reserve)
-            else:
-                reserve = prefs.get("reserve",0)
-            rule = self.current()
-            if rule.get("installed") and rule["client"]==self.client and (reserve or prefs.get("held")):
-                hold = self.low(stats.get("free_space_on_disk"),reserve)
-                if hold and self.details(rule).get("enabled"):
-                    self.set_enabled(rule,False,rule["target"],rule["hours"])
-                    self.update_options(held=True)
-                elif not hold and prefs.get("held"):
-                    self.set_enabled(rule,True,rule["target"],rule["hours"])
-                    self.update_options(held=False)
+            if racing is not None:
+                self.update_options(racing=racing)
+            prefs = self.options()
+            reserve = prefs.get("reserve",0)
+            racing = prefs.get("racing",{})
+            low = self.low(stats.get("free_space_on_disk"),reserve)
+            count = sum(t.get("state") in ("downloading","forcedDL") for t in (transfers or {}).values())
+            busy = racing.get("enabled") and count>=racing["threshold"]
+            scores = self.scores() if busy else {}
             self.monitor_error = "" if stats else "Cannot read disk space or traffic counters."
+            candidates = []
+            for rule in self.rules():
+                rid = rule["id"]
+                opts = self.options(rid)
+                owned = opts.get("held") or opts.get("raceHeld")
+                if not (owned or low or busy):
+                    continue
+                try:
+                    if owned or self.details(rule).get("enabled"):
+                        candidates.append((rule,opts,owned))
+                except Exception:
+                    self.monitor_error = "Cannot verify every automation rule. Check autobrr."
+            ranks = {r["id"]:scores[r["id"]]["score"] for r,_,_ in candidates
+                     if scores.get(r["id"],{}).get("samples",0)>=3}
+            for rule,opts,owned in candidates:
+                rid = rule["id"]
+                hold = rid in ranks and ranks[rid]<max(ranks.values())
+                if racing.get("enabled") and transfers is None:
+                    hold = bool(opts.get("raceHeld"))
+                try:
+                    if low or hold:
+                        if not owned or self.details(rule).get("enabled"):
+                            self.set_enabled(rule,False,rule["target"],rule["hours"])
+                    elif owned:
+                        self.set_enabled(rule,True,rule["target"],rule["hours"])
+                    if bool(opts.get("held"))!=low or bool(opts.get("raceHeld"))!=hold:
+                        self.update_options(rid,held=low,raceHeld=hold)
+                except Exception:
+                    self.monitor_error = "Could not change an automation rule. Check autobrr."
+            with self.db() as db:
+                db.execute("DELETE FROM races WHERE at<?",(time.time()-30*86400,))
 
-    def current(self):
+    @staticmethod
+    def table(rid):
+        return "native" if rid==1 else "additional"
+
+    def rule_ids(self):
         with self.db() as db:
-            row = db.execute("SELECT * FROM native").fetchone()
-            return dict(row, scope=self.options().get("scope", "freeleech")) if row else {}
+            return [1]+[r[0] for r in db.execute("SELECT id FROM additional WHERE client=? ORDER BY id",(self.client,))]
+
+    def rules(self):
+        return [r for r in map(self.current,self.rule_ids()) if r.get("installed") and r["client"]==self.client]
+
+    def current(self, rid=1):
+        with self.db() as db:
+            row = db.execute(f"SELECT * FROM {self.table(rid)} WHERE id=?",(rid,)).fetchone()
+            prefs = self.options(rid)
+            return dict(row,scope=prefs.get("scope","freeleech"),name=prefs.get("name","")) if row else {}
 
     def sources(self):
         return find_indexer(self.autobrr("indexer")), network(self.autobrr("irc"))
@@ -297,7 +376,23 @@ class TorrentLeech:
         if type(enabled) is not bool:
             raise Invalid("Select a filter state.")
         target,hours = limits(p)
-        prefs = self.options()
+        rid = p.get("ruleId",1)
+        if type(rid)!=int or (rid!=0 and rid not in self.rule_ids()):
+            raise Invalid("Unknown rule. Refresh Automation.")
+        primary = self.current()
+        if rid!=1 and (not primary.get("installed") or primary["client"]!=self.client):
+            raise Invalid("Connect TorrentLeech first.")
+        creating = rid==0
+        if creating:
+            with self.db() as db:
+                rid = db.execute("SELECT COALESCE(MAX(id),1)+1 FROM additional").fetchone()[0]
+        prefs = self.options(rid)
+        name = prefs.get("name","")
+        if creating:
+            name = p.get("name")
+            if not isinstance(name,str) or not re.fullmatch(r"[\w .+&()-]{1,40}",name.strip()):
+                raise Invalid("Enter a rule name of up to 40 letters, numbers or spaces.")
+            name = name.strip()
         scope = p.get("scope", prefs.get("scope", "freeleech"))
         if not isinstance(scope, str) or scope not in FILTER_NAMES:
             raise Invalid("Choose Freeleech only or All new torrents.")
@@ -306,40 +401,50 @@ class TorrentLeech:
             raise Invalid("Check the download limits.")
         fields = smart(settings)
         erase = deletion(p) if "deleteFiles" in p else prefs.get("deleteFiles",False)
-        rule = self.current()
+        rule = self.current(rid)
+        if enabled:
+            for other in self.rules():
+                oid = other["id"]
+                opts = self.options(oid)
+                if oid!=rid and overlap(settings,opts.get("smart",{})) and (
+                        opts.get("held") or opts.get("raceHeld") or self.details(other).get("enabled")):
+                    raise Invalid("Overlaps "+(other["name"] or "the primary rule")+". Separate categories or size ranges, or pause that rule.")
         if rule and rule["client"] != self.client:
             raise Invalid("qBittorrent account changed. Check the existing filter in autobrr.")
         if not rule.get("fid"):
-            downloader = p.get("client")
+            downloader = p.get("client") if rid==1 else primary["downloader"]
             if type(downloader) is not int or not any(
                     c.get("id")==downloader and c.get("type")=="QBITTORRENT" and c.get("enabled")
                     for c in items(self.autobrr("downloaders"))):
                 raise Invalid("Select an enabled qBittorrent client.")
-            names = {v.casefold() for v in FILTER_NAMES.values()}
+            initial = dict(native_filter(),name=filter_name(dict(name=name)))
+            names = {initial["name"].casefold()} if name else {v.casefold() for v in FILTER_NAMES.values()}
             if any(f.get("name","").casefold() in names for f in items(self.autobrr("filters"))):
                 raise Invalid("An unlinked TorrentLeech filter exists. Review it in autobrr before creating another.")
-            idx = self.configure_source(p)
+            idx = self.configure_source(p) if rid==1 else primary["idx"]
             # autobrr 1.94 POST creates the row. PUT attaches the indexer and actions.
-            created = one(self.autobrr("filters", native_filter(), "POST"))
+            created = one(self.autobrr("filters", initial, "POST"))
             fid = created.get("id")
             if type(fid) is not int or fid < 1:
                 raise Invalid("autobrr did not confirm the new filter ID.")
             with self.db() as db:
-                db.execute("INSERT OR REPLACE INTO native VALUES(1,?,?,?,?,?,?,?,?,0)",
-                           (self.client,fid,idx,downloader,"bountix-tl-"+secrets.token_hex(10)+"-",
+                if creating:
+                    db.execute("INSERT OR REPLACE INTO options VALUES(?,?)",(self.option_key(rid),json.dumps(dict(name=name))))
+                db.execute(f"INSERT OR REPLACE INTO {self.table(rid)} VALUES(?,?,?,?,?,?,?,?,?,0)",
+                           (rid,self.client,fid,idx,downloader,"bountix-tl-"+secrets.token_hex(10)+"-",
                             int(time.time()),target,hours))
-            rule = self.current()
+            rule = self.current(rid)
         if not rule["installed"]:
             current = one(self.autobrr(f'filters/{rule["fid"]}'))
-            if current.get("name") != FILTER_NAMES["freeleech"] or current.get("enabled"):
+            if current.get("name") != filter_name(rule) or current.get("enabled"):
                 raise Invalid("The new filter changed. Check it in autobrr.")
             if not current.get("actions") and not current.get("indexers"):
-                body = dict(native_filter(), **fields, id=rule["fid"],indexers=[{"id":rule["idx"]}],
+                body = dict(native_filter(), **fields, name=filter_name(rule), id=rule["fid"],indexers=[{"id":rule["idx"]}],
                             actions=[action_for(rule["prefix"],rule["downloader"])])
                 self.autobrr(f'filters/{rule["fid"]}',body,"PUT")
             self.details(rule)
             with self.db() as db:
-                db.execute("UPDATE native SET installed=1")
+                db.execute(f"UPDATE {self.table(rid)} SET installed=1 WHERE id=?",(rid,))
         # Reuse the original filter, action IDs and release tag. Never broaden a live rule.
         path = f'filters/{rule["fid"]}'
         f = one(self.autobrr(path))
@@ -356,26 +461,36 @@ class TorrentLeech:
             return all((f.get(k) or "")==(v or "") for k,v in fields.items()
                        if not k.startswith("max_downloads_") or fields["max_downloads"])
 
+        # Scores from an old category or size range cannot predict a different rule.
+        previous = smart(prefs.get("smart",{}))
+        reset = scope!=rule["scope"] or any(previous[k]!=fields[k] for k in ("match_categories","min_size","max_size"))
         if scope != rule["scope"] or ("smart" in p and not matches(f)):
             if f.get("enabled"):
                 self.set_enabled(rule,False,rule["target"],rule["hours"])
             body = dict(native_filter(),**f)
             if "smart" in p:
                 body.update(fields)
-            body.update(name=FILTER_NAMES[scope],freeleech=scope=="freeleech",
+            body.update(name=filter_name(requested),freeleech=scope=="freeleech",
                         enabled=False,indexers=[{"id":rule["idx"]}])
             self.autobrr(path,body,"PUT")
             saved = self.details(requested)
             if saved.get("enabled") is not False or ("smart" in p and not matches(saved)):
                 raise Invalid("autobrr did not confirm the paused rule and download limits.")
             rule = requested
-            self.update_options(scope=scope,held=False)
+            self.update_options(rid,scope=scope,held=False,raceHeld=False)
+        if reset:
+            with self.db() as db:
+                db.execute("DELETE FROM races WHERE client=? AND rid=?",(self.client,rid))
+            prefs["raceHeld"] = False
         hold = False
-        if enabled and prefs.get("reserve"):
+        reserve = self.options().get("reserve")
+        if enabled and reserve:
             free = self.qb.call("sync/maindata?rid=0")["server_state"].get("free_space_on_disk")
-            hold = self.low(free,prefs["reserve"])
-        self.set_enabled(rule,enabled and not hold,target,hours)
-        self.update_options(smart={k:settings[k] for k in ("minMB","maxMB","daily","categories") if k in settings},
+            hold = self.low(free,reserve)
+        race_hold = enabled and prefs.get("raceHeld",False)
+        self.set_enabled(rule,enabled and not (hold or race_hold),target,hours)
+        self.update_options(rid,raceHeld=race_hold,raceSince=int(time.time())+1 if reset and rule.get("installed") else prefs.get("raceSince",0),
+                            smart={k:settings[k] for k in ("minMB","maxMB","daily","categories") if k in settings},
                             held=hold, deleteFiles=erase,
                             eraseAfter=prefs.get("eraseAfter",0) if prefs.get("deleteFiles") else int(time.time())+1)
 
@@ -392,14 +507,14 @@ class TorrentLeech:
                 raise Invalid("The linked qBittorrent client is unavailable in autobrr.")
         else:
             f = one(self.autobrr(path))
-            if f.get("name") != FILTER_NAMES[rule["scope"]]:
+            if f.get("name") != filter_name(rule):
                 raise Invalid("Filter name changed. Pause the filter in autobrr.")
         if f.get("enabled") is not enabled:
             self.autobrr(path+"/enabled",{"enabled":enabled},"PUT")
             if one(self.autobrr(path)).get("enabled") is not enabled:
                 raise Invalid("autobrr did not confirm the filter change.")
         with self.db() as db:
-            db.execute("UPDATE native SET target=?,hours=?",(target,hours))
+            db.execute(f"UPDATE {self.table(rule['id'])} SET target=?,hours=? WHERE id=?",(target,hours,rule["id"]))
 
     def status_info(self, rule):
         result = dict(enabled=False,live=False,hasIndexer=False,hasNetwork=False,
@@ -564,22 +679,30 @@ class TorrentLeech:
         history = [dict(name=x["name"],status=x["status"],filter=MANAGED,tracker="TorrentLeech",
                         time=datetime.fromtimestamp(x["at"],timezone.utc).isoformat()) for x in logs]
 
-        rule = self.current()
-        if self.refresh_at <= time.monotonic():
-            self.status = self.status_info(rule)
+        ids = self.rule_ids()
+        if self.refresh_at <= time.monotonic() or list(self.status)!=ids:
+            scores = self.scores()
+            statuses = {}
+            for rid in ids:
+                rule = self.current(rid)
+                info = self.status_info(rule)
+                info.update(self.options(rid))
+                info.update(ruleId=rid,configured=bool(rule.get("installed")),fid=rule.get("fid"),
+                            target=rule.get("target"),hours=rule.get("hours",0),
+                            race=scores.get(rid,dict(samples=0,score=0)))
+                info.setdefault("scope","freeleech")
+                if info.get("held"):
+                    info.update(live=False,note="Storage guard paused new downloads. They resume when space recovers.")
+                elif info.get("raceHeld"):
+                    info.update(live=False,note="Smart Racing paused new downloads until demand eases.")
+                statuses[rid] = info
+            self.status = statuses
             self.refresh_at = time.monotonic()+8
-        info = dict(self.status,configured=bool(rule.get("installed")),fid=rule.get("fid"),
-                    target=rule.get("target"),hours=rule.get("hours",0),error=self.failure)
-        info.update(self.options())
-        info.setdefault("scope","freeleech")
-        if info.get("held"):
-            info.update(live=False,note="Storage guard paused new downloads. They resume when space recovers.")
-        info["error"] = self.failure or self.monitor_error
-        return info,history
+        return dict(self.status[1],rules=[self.status[i] for i in ids[1:]],error=self.failure or self.monitor_error),history
 
-    def adopt(self, rule, by_tag):
+    def adopt(self, rule, by_tag, protected):
         # The filter expands TorrentID in its tag. Each tag binds once, even across restarts.
-        prefs = self.options()
+        prefs = self.options(rule["id"])
         pattern = re.compile(re.escape(rule["prefix"])+r"([0-9]{1,20})")
         with self.db() as db:
             for tag, matches in by_tag.items():
@@ -596,6 +719,18 @@ class TorrentLeech:
                     db.execute("INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?,1)",
                         (tag,self.client,t["hash"],t["added_on"],rule["target"],rule["hours"],match[1],time.time()))
 
+                # One snapshot per release, normalized by full size even during download.
+                age = time.time()-t["added_on"]
+                size = t.get("total_size") or t.get("size")
+                up = t.get("uploaded")
+                if (120<=age<=240 and t["added_on"]>=prefs.get("raceSince",0)
+                        and type(size)==int and size>0 and type(up)==int and up>=0
+                        and (t["hash"],t["added_on"]) not in protected
+                        and t.get("state") in ("downloading","forcedDL","stalledDL","uploading","forcedUP","stalledUP")):
+                    db.execute("""INSERT OR IGNORE INTO races SELECT client,tag,?,?,? FROM tasks
+                                  WHERE client=? AND tag=? AND hash=? AND added=?""",
+                               (rule["id"],time.time(),up/size,self.client,tag,t["hash"],t["added_on"]))
+
     @staticmethod
     def same(row,t):
         return (row["tag"] in [s.strip() for s in (t.get("tags") or "").split(",")]
@@ -606,8 +741,7 @@ class TorrentLeech:
             with self.db() as db:
                 tasks = db.execute("SELECT * FROM tasks WHERE client=?",(self.client,)).fetchall()
                 protected = set(map(tuple,db.execute("SELECT hash,added FROM partial WHERE client=?",(self.client,))))
-            rule = self.current()
-            linked = rule.get("installed") and rule["client"] == self.client
+            linked = self.rules()
             if not tasks and not linked and not protected:
                 self.failure=""
                 return
@@ -630,8 +764,8 @@ class TorrentLeech:
                 with self.db() as db:
                     db.executemany("DELETE FROM partial WHERE client=? AND hash=? AND added=?",
                                    [(self.client,k,a) for k,a in stale])
-            if linked:
-                self.adopt(rule,by_tag)
+            for rule in linked:
+                self.adopt(rule,by_tag,protected)
             blocked = False
             for row in tasks:
                 tag = row["tag"]

@@ -18,7 +18,7 @@
 Bountix lets you manage downloads, track how much you seed, and free up disk space from one browser tab. You can add torrents yourself or let autobrr send matching TorrentLeech releases straight to qBittorrent.
 
 - **Transfers** — Watch live speeds, check upload limits, and manage torrents in bulk.
-- **Automation** — Filter by size or category, cap daily downloads, and set a ratio and minimum seed time for each torrent.
+- **Automation** — Run multiple TorrentLeech rules with independent limits, seeding targets and optional Smart Racing.
 - **Storage** — Browse files, clear leftover downloads, and pause new TorrentLeech downloads when space runs low.
 - **History** — Review uploads, downloads, and share ratios over 7, 30, or 90 days.
 
@@ -83,7 +83,9 @@ Have your service URLs, qBittorrent credentials, autobrr API token, and dashboar
 
 ## Update
 
-Run on the server, then refresh the page and sign in again. Only the dashboard restarts. Transfers and automation rules stay in place.
+Open **Settings → Update dashboard** to install the dashboard from this repository’s main branch. If files change, Bountix restarts and you’ll sign in again. The updater checks the new page and restores the previous files if startup fails. Transfers and automation rules stay in place.
+
+**Upgrading from an older version?** Run this once on the server to install the update button and its local helper. Use the same command for future installer or helper changes.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bash -s -- update
@@ -123,6 +125,16 @@ curl -fsSL https://raw.githubusercontent.com/nadnaws/Bountix/main/setup.sh | bas
 autobrr listens for **new IRC announcements**. The RSS key authorizes downloads. Older releases are skipped.
 
 Bountix checks managed transfers about once a minute. Once a download finishes and both targets are met, Bountix removes the torrent from qBittorrent. **Files stay on disk by default.** Enable **Delete files at target** only if you want permanent deletion.
+
+### Multiple rules
+
+Choose **Automation → Add rule** after connecting TorrentLeech. Each rule uses the same IRC connection and qBittorrent client. Choose its release scope, categories, size range, daily cap, ratio, seed time and file retention. New rules start paused. To avoid double matches, separate enabled rules by category (such as `Movies*` and `TV*`) or size (such as up to 999 MB and from 1000 MB). Narrow your primary rule first if it currently matches everything.
+
+### Smart Racing
+
+In **Automation → Smart Racing**, choose how many simultaneous downloads trigger prioritization. It’s off by default. Bountix samples uploaded bytes divided by full release size once, two to four minutes after each managed transfer starts. It compares each rule’s median over the last 30 days, once at least two enabled rules have three samples each.
+
+At the threshold, Bountix pauses new matches on lower-scoring rules. Ties, rules still learning and running transfers are left alone. Bountix checks about once a minute and releases its holds when demand falls. Announcements missed during a hold are skipped. Storage guard and manual pauses still apply.
 
 Follow your tracker’s seeding rules when setting targets. The ratio reported by qBittorrent can differ from your tracker credit.
 

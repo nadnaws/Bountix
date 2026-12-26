@@ -18,8 +18,11 @@ import time
 import urllib.error
 import urllib.request
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import bountix
+# The installed credentials command never needs dashboard code. Keep it independent
+# of files replaceable by the socket-activated dashboard updater.
+if __name__ != "__main__" or sys.argv[1:] != ["credentials"]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import bountix
 
 STATE = Path("/etc/bountix/setup.json")
 RESET = STATE.with_name("reset.json")

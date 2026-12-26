@@ -12,7 +12,7 @@ case "${1:-}" in
     echo "Usage: sudo bash install.sh [--fresh|--update|--uninstall|--reinstall] or bash install.sh --check"
     exit 0 ;;
 esac
-for file in index.html bountix.py torrentleech.py storage.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli setup.sh remove.py; do
+for file in index.html bountix.py torrentleech.py storage.py updater.py configure.py bountix.service fresh.sh provision.py https.sh bountix-cli setup.sh remove.py; do
   [[ -f "$file" ]] || { echo "Missing $file. Run the installer from a complete checkout." >&2; exit 1; }
 done
 if [[ $(id -u) != 0 || ! -d /run/systemd/system ]]; then
@@ -52,7 +52,39 @@ enable_downloads() {
       printf '\n[Service]\nSupplementaryGroups=bountix-qb\nReadWritePaths=/var/lib/bountix-qb/Downloads\nEnvironment=BOUNTIX_DOWNLOADS=/var/lib/bountix-qb/Downloads\n' >>"$unit"
     fi
   fi
-  systemctl daemon-reload
+  local unit=/etc/systemd/system/bountix.service
+  getent group bountix-update >/dev/null || groupadd --system bountix-update || return 1
+  if ! grep -Fxq 'SupplementaryGroups=bountix-update' "$unit"; then
+    printf '\n[Service]\nSupplementaryGroups=bountix-update\n' >>"$unit" || return 1
+  fi
+  cat >/etc/systemd/system/bountix-update.socket <<'SOCKET' || return 1
+[Socket]
+ListenStream=/run/bountix-update.sock
+SocketGroup=bountix-update
+SocketMode=0660
+Accept=yes
+MaxConnections=3
+RemoveOnStop=yes
+[Install]
+WantedBy=sockets.target
+SOCKET
+  cat >/etc/systemd/system/bountix-update@.service <<'SERVICE' || return 1
+[Service]
+ExecStart=/usr/bin/python3 -I -B /opt/bountix/updater.py
+StandardInput=socket
+StandardError=journal
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/bountix /run
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RuntimeMaxSec=180
+UMask=0077
+SERVICE
+  systemctl daemon-reload || return 1
+  systemctl enable --now bountix-update.socket
 }
 if [[ ${1:-} == --update ]]; then
   if [[ ! -s /etc/bountix/config.json || ! -f /etc/systemd/system/bountix.service ]] ||
@@ -65,7 +97,7 @@ if [[ ${1:-} == --update ]]; then
   /usr/bin/python3 -I -B provision.py upgrade-tracker
   prepare_downloads
   backup=$(mktemp -d /opt/bountix/.previous.XXXXXXXX)
-  files=(index.html bountix.py torrentleech.py storage.py provision.py)
+  files=(index.html bountix.py torrentleech.py storage.py updater.py provision.py)
   for file in "${files[@]}"; do
     if [[ -f /opt/bountix/$file ]]; then cp -p "/opt/bountix/$file" "$backup/"; fi
   done
@@ -101,7 +133,7 @@ if [[ $# -eq 1 ]]; then
 fi
 install -d -m 0755 /opt/bountix
 install -d -m 0700 /etc/bountix
-install -m 0644 index.html bountix.py torrentleech.py storage.py configure.py provision.py /opt/bountix/
+install -m 0644 index.html bountix.py torrentleech.py storage.py updater.py configure.py provision.py /opt/bountix/
 if [[ $# -eq 1 ]]; then
   /usr/bin/python3 -I -B provision.py upgrade-tracker
   install -m 0644 setup.sh /opt/bountix/

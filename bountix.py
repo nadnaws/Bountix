@@ -26,6 +26,7 @@ CONFIG = Path(os.environ.get("BOUNTIX_CONFIG", "/etc/bountix/config.json"))
 sys.path.insert(0,str(ROOT))
 from torrentleech import TorrentLeech, Invalid, ID, limits
 import storage
+import updater
 
 rss = None
 cfg = {}
@@ -260,7 +261,8 @@ def state():
     info = {}
     if rss:
         info, logs = rss.inspect(torrents,summaries)
-        rules = [r for r in rules if r["id"] != info.get("fid")]
+        managed = {r.get("fid") for r in [info,*info.get("rules",[])]}
+        rules = [r for r in rules if r["id"] not in managed]
         recent = sorted(recent + logs, key=lambda r:r.get("time") or "",reverse=True)
         if info["error"]:
             errors.append(info["error"])
@@ -401,6 +403,8 @@ def change(op, p):
         return speed(p)
     if op=="bulk":
         return bulk(p)
+    if op=="racing":
+        return rss.racing(p)
     if op=="guard":
         if type(p["reserve"])!=int:
             raise BadInput("Select a storage reserve.")
@@ -430,7 +434,7 @@ def change(op, p):
     elif op == "toggle":
         if type(p["id"]) is not int or p["id"] <= 0 or type(p["enabled"]) is not bool:
             raise BadInput("Invalid toggle.")
-        if rss and rss.current().get("fid") == p["id"]:
+        if rss and any(rss.current(i).get("fid")==p["id"] for i in rss.rule_ids()):
             raise BadInput("Use the TorrentLeech rule to change this filter.")
         autobrr(f'filters/{p["id"]}/enabled', {"enabled": p["enabled"]}, "PUT")
     elif op == "new":
@@ -533,6 +537,18 @@ class Handler(BaseHTTPRequestHandler):
         if download:
             args = parse_qs(urlsplit(self.path).query,max_num_fields=2)
             return storage.stream(self,os.environ.get("BOUNTIX_DOWNLOADS"),args["path"][0],args["stamp"][0])
+        if op=="update":
+            if not post:
+                return self.send(200,dict(state=updater.status()))
+            if p:
+                raise BadInput("Updates only support the official dashboard.")
+            try:
+                started = updater.request()
+            except OSError:
+                raise BadInput("Updater unavailable. Run the terminal update once.") from None
+            if not started:
+                raise BadInput("An installation is already running.")
+            return self.send(202,dict(state="running"))
         if post and op=="uploadCheck":
             return self.send(200,upload_check(p or None))
         if post and op=="clearUpload":
